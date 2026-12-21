@@ -1,4 +1,6 @@
-# Plinth
+# Plinth { .visually-hidden }
+
+![plinth](assets/logo/logo-light.svg#only-light){ width="300" } ![plinth](assets/logo/logo-dark.svg#only-dark){ width="300" }
 
 **A record stand that listens.**
 

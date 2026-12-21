@@ -1,4 +1,9 @@
-# Plinth
+<h1>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo/logo-dark.svg">
+  <img src="docs/assets/logo/logo-light.svg" alt="Plinth" width="280">
+</picture>
+</h1>
 
 **A record stand that listens.** Lean an album cover against the clear acrylic panel, and the 8.8″ bar display in
 the base comes alive with the music playing in the room: spectrum, waveform, VU meters, a glowing line, and calm

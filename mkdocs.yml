@@ -8,6 +8,8 @@ copyright: Documentation licensed CC BY-NC-SA 4.0 · Software PolyForm Noncommer
 
 theme:
   name: material
+  logo: assets/logo/mark-dark.svg
+  favicon: assets/logo/favicon.svg
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -26,6 +28,9 @@ theme:
     - navigation.footer
     - content.code.copy
     - search.suggest
+
+extra_css:
+  - stylesheets/extra.css
 
 markdown_extensions:
   - admonition

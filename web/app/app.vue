@@ -131,7 +131,7 @@ watch(() => settings.value?.globals.language as string | undefined, (l) => {
   </p>
   <main v-else-if="gate === 'app'" class="page">
     <header class="head">
-      <h1>Plinth</h1>
+      <h1><span class="logo" role="img" aria-label="Plinth" /></h1>
       <span class="conn" :class="{ on: connected }">
         <span class="dot" />{{ connected ? tr('Connected') : tr('Connecting …') }}
       </span>
@@ -341,7 +341,11 @@ watch(() => settings.value?.globals.language as string | undefined, (l) => {
 </template>
 
 <style scoped>
-.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.logo {
+  display: block; height: 30px; aspect-ratio: 3871 / 1080; background: currentColor;
+  mask: url('/logo.svg') no-repeat left center / contain; -webkit-mask: url('/logo.svg') no-repeat left center / contain;
+}
 .conn { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .conn.on .dot { background: var(--ok); }
