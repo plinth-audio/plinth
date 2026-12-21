@@ -29,23 +29,33 @@ with the pliers, working from inside the chamber. Small leftovers do not matter:
 Push a button dot into each side wall **from inside**, so that its collar rests against the wall. Then slide a
 KY-004 button module into the rails behind each dot, from the open bottom, with the button facing the dot.
 
-## 3 · Display
+## 3 · USB-C socket
 
-![Step 3](assembly/display.png)
+![Step 3](assembly/usb.png)
+
+Push the USB-C socket into its pocket in the back wall from inside and fasten it with the two screws that come
+with it.
+
+!!! note "Before the display"
+    Fit the socket now: once the display is in, you can no longer reach its screws with the screwdriver.
+
+## 4 · Display
+
+![Step 4](assembly/display.png)
 
 Lay the display into its pocket from behind, with the screen facing the window. The ribbon connector goes to the
 **left** (seen from the front).
 
-## 4 · Display clamps
+## 5 · Display clamps
 
-![Step 4](assembly/clamps.png)
+![Step 5](assembly/clamps.png)
 
 Put one clamp on the lower and one on the upper edge of the display, with the lip over the edge of the display.
 Fasten each clamp with 3 screws M2.5.
 
-## 5 · Sound card
+## 6 · Sound card
 
-![Step 5](assembly/soundcard.png)
+![Step 6](assembly/soundcard.png)
 
 !!! warning "Prepare the sound card first"
     The sound card only fits as a bare board:
@@ -59,13 +69,6 @@ Fasten each clamp with 3 screws M2.5.
 
 Plug the angled OTG cable into the sound card. Slide the sound card into the two grooves under the ceiling of the
 chamber, microphones facing the ceiling, until the microphones sit under the two small holes in the top.
-
-## 6 · USB-C socket
-
-![Step 6](assembly/usb.png)
-
-Push the USB-C socket into its pocket in the back wall from inside and fasten it with the two screws that come
-with it.
 
 ## 7 · Pi and driver board
 

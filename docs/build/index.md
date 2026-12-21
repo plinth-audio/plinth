@@ -18,7 +18,7 @@ together.
 | microSD card, 16 GB or more | A fast card (A1/A2) makes starting quicker. |
 | 8.8″ bar display 1920 × 480 with HDMI driver board | Tested: Elecrow DIS88240P (HannStar HSD088IPW1 panel, driver board HDMI-HSD088-V12, USB-C power). |
 | Mini-HDMI adapter and short ribbon cable | From the Pi to the driver board (e.g. Waveshare Mini-HDMI adapter with 20 cm FFC). |
-| USB sound card with two microphones | Tested: Waveshare "USB TO AUDIO". Its case and the audio output socket are removed during assembly (step 5). |
+| USB sound card with two microphones | Tested: Waveshare "USB TO AUDIO". Its case and the audio output socket are removed during assembly (step 6). |
 | USB OTG cable (micro-USB to USB-A, angled) | Connects the sound card to the Pi. |
 | 2 × KY-004 button module | The two buttons on the sides. |
 | Jumper wires (female–female) | From the buttons to the Pi's pin header. |
