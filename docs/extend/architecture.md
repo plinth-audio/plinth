@@ -13,9 +13,15 @@ web interface. Two small services help it.
 | Display app | `app/plinth/` | audio, analysis, widgets, layouts, song recognition, web backend |
 | Web interface | `web/` | Nuxt app, built to static files and served by the display app |
 | Button service | `system/button.py` | reads the two buttons (libgpiod), sends commands to the app |
-| Root helper | `system/plinth-helper` | the only part with root rights: restart, switch off, network name |
+| Root helper | `system/plinth-helper` | the only part with root rights: restart, switch off, network name, Wi-Fi |
 | Launcher | `launcher.py` | starts the current version, handles updates, trial runs and safe mode |
 | Setup | `setup.sh`, `deploy.sh` | sets up a Pi from scratch; repeatable |
+
+**Wi-Fi setup** (`app/plinth/wifi.py`, screen in `wifi_screen.py`): without a known network the app opens the
+hotspot `plinth-XXXX` through NetworkManager (helper commands `hotspot-start`, `wifi-scan`, `wifi-connect` …). In
+the hotspot every name resolves to the stand (`/etc/NetworkManager/dnsmasq-shared.d/plinth-portal.conf`), so
+phones open the setup page by themselves; only clients of the hotspot may use `/api/wifi/portal` without logging
+in. On a computer the flow is simulated: `PLINTH_WIFI_SIM=offline` starts like a stand without Wi-Fi.
 
 Services: `plinth-display` (launcher + app, web interface on port 80) and `plinth-button`.
 
@@ -89,6 +95,12 @@ An update: download the package and `SHA256SUMS`, compare the checksum, unpack s
 environment if `requirements.txt` changed, switch `current` and `previous`, and restart (exit code 75). The
 launcher starts the new version as a **trial run**: if it does not report healthy within 180 seconds, or crashes,
 the launcher switches back and the web interface reports it.
+
+**System parts:** once the new version has passed its trial run, the app brings the parts outside its folder up to
+date – root helper, sudoers rule, Wi-Fi hotspot settings, service files and boot splash – with `system/apply.sh`
+(helper command `system-apply`, which always takes `~/plinth/current`; `setup.sh` runs the same script). The
+applied version is kept in `/usr/local/lib/plinth/system-version`, so this happens once per version. Packages
+(`apt`) and the boot partition are only changed by `setup.sh`.
 
 **Safe mode:** the launcher counts crashes within the first 60 seconds of running. After 3 in 5 minutes it
 starts the app without plugins and without user widgets, until the user chooses "Start normally".

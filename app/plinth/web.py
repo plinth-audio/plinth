@@ -50,6 +50,10 @@ System (system.py), all with login:
   POST   /api/system/reboot            the display shows "Restarting …", then restarts
   POST   /api/system/poweroff          the display shows "Switched off", then shuts down
   POST   /api/system/restart-app       only restart the display app (under the launcher)
+  GET    /api/wifi/portal              setup page in the hotspot: networks, last error (no login, hotspot only)
+  POST   /api/wifi/portal/connect      {"ssid", "password", "hidden", "country"}  (no login, hotspot only)
+  GET    /api/wifi                     state of the Wi-Fi setup, known networks
+  POST   /api/wifi/setup               open the setup hotspot now (the stand leaves its network)
   PUT    /api/system/name              {"name": "livingroom"}  → reachable as livingroom.local
 Without the helper (Mac), reboot/poweroff/name are only simulated ("simulated": true).
 
@@ -106,11 +110,13 @@ from .plugins import MAX_UPLOAD, PluginError, PluginManager
 from .settings import SettingsStore
 from .system import System, SystemError_
 from .updater import Updater, UpdateError
+from .wifi import HOTSPOT_IP
 
 LIVE_HZ = 10
 EDITOR_HOLD = 15.0        # s the display shows the editor preview without renewal
 COOKIE = "np_session"
-PUBLIC = {"/api/auth", "/api/setup", "/api/login", "/api/logout", "/api/i18n"}
+PUBLIC = {"/api/auth", "/api/setup", "/api/login", "/api/logout", "/api/i18n", "/api/wifi/portal",
+          "/api/wifi/portal/connect"}
 LOOPBACK = {"localhost", "127.0.0.1", "::1"}
 INSTANCE = os.urandom(6).hex()     # new per program start: the interface detects a restart reliably
 
@@ -120,7 +126,7 @@ class WebServer(threading.Thread):
                  preview: Callable[[], bytes], static_dir: str | None, auth: Auth | None,
                  host: str = "127.0.0.1", port: int = 8080, updater: Updater | None = None,
                  system: System | None = None, plugins: PluginManager | None = None, recognition=None,
-                 editor: dict | None = None):
+                 editor: dict | None = None, wifi=None):
         """auth=None switches off access protection – only for development and only on your own computer."""
         super().__init__(daemon=True, name="web")
         if auth is None and host not in LOOPBACK:
@@ -134,6 +140,7 @@ class WebServer(threading.Thread):
         self.catalog = Catalog(plugins) if plugins is not None else None
         self.recognition = recognition    # recognition.RecognitionService or None
         self.editor = editor if editor is not None else {}   # editor preview, read by the display app
+        self.wifi = wifi              # wifi.WifiManager or None
         self.ready = False            # True as soon as the server listens (for the health report)
         self.clients = 0              # open live connections (a preview is only generated then)
 
@@ -200,6 +207,17 @@ class WebServer(threading.Thread):
     @web.middleware
     async def guard(self, request, handler):
         path = request.path
+        wifi = self.wifi
+        if wifi is not None and wifi.state != "online":
+            if wifi.from_hotspot(request.remote):
+                wifi.touch()
+                # Phones check for a captive portal on foreign addresses (captive.apple.com, …/generate_204):
+                # answer with the setup page, then they open it by themselves.
+                host = (request.host or "").split(":")[0]
+                if not wifi.simulated and host != HOTSPOT_IP and not path.startswith("/api/"):
+                    raise web.HTTPFound(f"http://{HOTSPOT_IP}/")
+            elif wifi.state == "connected" and path in ("/api/auth", "/api/state"):
+                wifi.seen_at_home()           # someone opened the web interface: the address screen did its job
         if path.startswith("/api/"):
             if (request.method not in ("GET", "HEAD") or path == "/api/live") and not self._same_origin(request):
                 return self._error("Request from a foreign page rejected", 403)
@@ -642,6 +660,39 @@ class WebServer(threading.Thread):
             return self._error("No cover", 404)
         return web.FileResponse(path, headers={"Cache-Control": "private, max-age=86400"})
 
+    # ---------- Wi-Fi ----------
+    async def get_wifi_portal(self, request):
+        """For the setup page in the hotspot (no login: only reachable in the hotspot, its password is on
+        the display)."""
+        w = self.wifi
+        if w is None or not w.from_hotspot(request.remote):
+            return web.json_response({"portal": False})
+        setup = self.auth.setup_required if self.auth is not None else False
+        return web.json_response({"portal": True, **w.portal(), "language": i18n.language(),
+                                  "setup_required": setup})
+
+    async def post_wifi_portal_connect(self, request):
+        w = self.wifi
+        if w is None or not w.from_hotspot(request.remote):
+            return self._error("Only possible in the setup Wi-Fi of the stand", 403)
+        body = await self._json(request)
+        try:
+            w.connect(body.get("ssid"), body.get("password") or "", bool(body.get("hidden")), body.get("country"))
+        except ValueError as e:
+            return self._error(str(e))
+        return web.json_response({"ok": True})
+
+    async def get_wifi(self, request):
+        if self.wifi is None:
+            return self._error("Not available", 404)
+        return web.json_response(self.wifi.info())
+
+    async def post_wifi_setup(self, request):
+        if self.wifi is None:
+            return self._error("Not available", 404)
+        self.wifi.start_setup()
+        return web.json_response({"ok": True})
+
     async def index(self, request):
         if not self.static_dir:
             return web.Response(
@@ -684,6 +735,10 @@ class WebServer(threading.Thread):
         r.add_post("/api/system/poweroff", self.post_poweroff)
         r.add_post("/api/system/restart-app", self.post_restart_app)
         r.add_put("/api/system/name", self.put_name)
+        r.add_get("/api/wifi/portal", self.get_wifi_portal)
+        r.add_post("/api/wifi/portal/connect", self.post_wifi_portal_connect)
+        r.add_get("/api/wifi", self.get_wifi)
+        r.add_post("/api/wifi/setup", self.post_wifi_setup)
         r.add_get("/api/update", self.get_update)
         r.add_post("/api/update/check", self.post_update_check)
         r.add_post("/api/update/install", self.post_update_install)

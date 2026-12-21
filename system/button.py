@@ -10,6 +10,10 @@
       restarts. Detected on the first short press (< 1 s down, released again); if the pin later stays
       down for a long time (> 5 s), it was a slide switch after all. Stored in ~/.config/plinth/mic_input.json.
   State → /run/plinth/mic (on/off)
+  Both dots    (only with the dot button on the left) hold both: after 3 s the display asks to keep holding,
+               after 3 s more the stand opens its own setup Wi-Fi (app/plinth/wifi.py) – e.g. when it is still
+               connected but nobody can reach it. Letting go in between cancels. Holding both never shuts down
+               and, once the note shows, never toggles the microphone.
 
 Waits blocking for edges (no polling loop, ~0 % CPU). Standard library + python3-libgpiod only
 (version 1.x on Bookworm, 2.x on Trixie – both are supported).
@@ -33,6 +37,8 @@ CONTROL = os.path.join(RUN_DIR, "control.sock")
 MIC_FILE = os.path.join(RUN_DIR, "mic")
 HELPER = "/usr/local/lib/plinth/helper"
 LONG_PRESS = 2.0
+COMBO_HINT = 3.0                       # both dots: note on the display ("keep holding") …
+COMBO_PRESS = 6.0                      # … then Wi-Fi setup
 MIN_PRESS = 0.03                       # shorter = bounce
 
 
@@ -68,8 +74,9 @@ def poweroff():
 class Logic:
     """Logic, separate from the hardware (testable)."""
 
-    def __init__(self, on_short, on_long, on_mic, now=time.monotonic):
+    def __init__(self, on_short, on_long, on_mic, now=time.monotonic, long_ok=lambda: True):
         self.on_short, self.on_long, self.on_mic, self.now = on_short, on_long, on_mic, now
+        self.long_ok = long_ok          # False while the other dot is held too (combination, see Combo)
         self.pressed_at: float | None = None
         self.long_fired = False
 
@@ -85,7 +92,8 @@ class Logic:
 
     def tick(self):
         """Call regularly while pressed (detects a long hold without release)."""
-        if self.pressed_at is not None and not self.long_fired and self.now() - self.pressed_at >= LONG_PRESS:
+        if (self.pressed_at is not None and not self.long_fired and self.now() - self.pressed_at >= LONG_PRESS
+                and self.long_ok()):
             self.long_fired = True
             self.on_long()
 
@@ -108,6 +116,7 @@ class MicInput:
         self.mode = saved.get("mode", "auto")          # auto | switch | button
         self.state = bool(saved.get("on", True))
         self.low_since: float | None = None
+        self.suppressed = False                         # this press belongs to the two-dot combination
 
     def _set(self, on: bool):
         if on != self.state:
@@ -128,6 +137,10 @@ class MicInput:
 
     def edge(self, low: bool):
         t = self.now()
+        if self.suppressed:
+            if not low:
+                self.suppressed, self.low_since = False, None
+            return
         if low and self.low_since is None:
             self.low_since = t
             if self.mode != "button":                   # switch/unknown: the position counts immediately
@@ -153,6 +166,8 @@ class MicInput:
                     self.save({"mode": self.mode})
 
     def tick(self):
+        if self.suppressed:
+            return
         if self.low_since is not None and self.now() - self.low_since >= self.SWITCH_MIN and self.mode != "switch":
             if self.mode == "button":
                 log("Microphone input: down for a long time → slide switch")
@@ -162,6 +177,40 @@ class MicInput:
 
     def timeout(self) -> float | None:
         return 0.5 if self.low_since is not None and self.mode != "switch" else None
+
+
+class Combo:
+    """Both dots held: after COMBO_HINT s on_hint() (the display asks to keep holding), after COMBO_PRESS s
+    on_combo(); letting go in between → on_cancel(). Only with the dot button on the left (a slide switch may
+    stay down for good). From the note on, neither release counts: no next view, no microphone toggle."""
+
+    def __init__(self, logic: Logic, mic: MicInput, on_combo, on_hint=lambda: None, on_cancel=lambda: None,
+                 now=time.monotonic):
+        self.logic, self.mic, self.now = logic, mic, now
+        self.on_combo, self.on_hint, self.on_cancel = on_combo, on_hint, on_cancel
+        self.stage = 0                  # 0 = nothing, 1 = note shown, 2 = done
+
+    def both(self) -> bool:
+        return self.mic.mode == "button" and self.logic.pressed_at is not None and self.mic.low_since is not None
+
+    def tick(self):
+        if not self.both():
+            if self.stage == 1:
+                self.on_cancel()
+            if self.logic.pressed_at is None and self.mic.low_since is None:
+                self.stage = 0
+            elif self.stage == 1:
+                self.stage = 2          # one dot still held: wait until both are released
+            return
+        held = self.now() - max(self.logic.pressed_at, self.mic.low_since)
+        if self.stage == 0 and held >= COMBO_HINT:
+            self.stage = 1
+            self.logic.long_fired = True            # release of the right dot: nothing
+            self.mic.suppressed = True              # release of the left dot: nothing
+            self.on_hint()
+        elif self.stage == 1 and held >= COMBO_PRESS:
+            self.stage = 2
+            self.on_combo()
 
 
 # ---------- Hardware: libgpiod 2.x ----------
@@ -239,7 +288,8 @@ def main():
         if not send("next"):
             log("App does not answer (no control socket)")
 
-    logic = Logic(short, poweroff, write_mic)
+    combo: Combo | None = None
+    logic = Logic(short, poweroff, write_mic, long_ok=lambda: combo is None or not combo.both())
     cfg_path = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "plinth", "mic_input.json")
 
     def load_cfg() -> dict:
@@ -260,21 +310,33 @@ def main():
 
     mic_in = MicInput(write_mic, load_cfg(), save_cfg, on_low=a.mic_on_low)
 
+    def wifi_setup():
+        log("Both dots held → Wi-Fi setup")
+        if not send("wifi-setup"):
+            log("App does not answer (no control socket)")
+    def hint(on: bool):
+        log("Both dots held → note on the display" if on else "Let go – Wi-Fi setup cancelled")
+        send("wifi-hint" if on else "wifi-hint-off")
+    combo = Combo(logic, mic_in, wifi_setup, lambda: hint(True), lambda: hint(False))
+
     if a.simulate:
         log("Simulation: p/r = press/release power, m/n = press/release mic, . = wait 0.5 s, q = quit")
         mic_in.start(False)
         for line in sys.stdin:
             for ch in line.strip():
                 if ch in "pr":
+                    combo.tick()
                     logic.tick()
                     logic.button(ch == "p")
                 elif ch in "mn":
+                    combo.tick()
                     mic_in.tick()
                     mic_in.edge(ch == "m")
                 elif ch == "q":
                     return
                 elif ch == ".":
                     time.sleep(0.5)
+                    combo.tick()
                     logic.tick()
                     mic_in.tick()
         return
@@ -299,6 +361,7 @@ def main():
         if a.mic_pin in pins:
             time.sleep(0.02)               # bounces: read the position after a short pause
             mic_in.edge(gpio.low(a.mic_pin))
+        combo.tick()
         logic.tick()
         mic_in.tick()
 

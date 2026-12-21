@@ -166,14 +166,9 @@ fi
 
 # ---------------------------------------------------------------- permissions and services
 say "Permissions and services"
-sudo install -d -o root -g root -m 0755 /usr/local/lib/plinth
-sudo install -o root -g root -m 0755 "$TARGET/system/plinth-helper" /usr/local/lib/plinth/helper
-TMP=$(mktemp)
-echo "$NP_USER ALL=(root) NOPASSWD: /usr/local/lib/plinth/helper" > "$TMP"
-sudo visudo -cqf "$TMP" || die "invalid sudoers rule"
-sudo install -o root -g root -m 0440 "$TMP" /etc/sudoers.d/plinth
-rm -f "$TMP"
-info "Helper for restart/shutdown/name set up"
+# helper, sudoers rule, Wi-Fi hotspot, runtime folder, services, boot splash: the same script the app runs after
+# an update (system/apply.sh), so both ways end up with the same system
+sudo NP_TEST="$TEST" bash "$TARGET/system/apply.sh" "$NP_USER" || die "System parts not applied"
 
 for g in video render audio gpio input; do
   if getent group "$g" >/dev/null && ! grep -qx "$g" <<< "$(id -nG "$NP_USER" | tr ' ' '\n')"; then
@@ -181,14 +176,6 @@ for g in video render audio gpio input; do
   fi
 done
 
-echo "d /run/plinth 0770 $NP_USER $NP_USER -" | sudo tee /etc/tmpfiles.d/plinth.conf >/dev/null
-sudo systemd-tmpfiles --create /etc/tmpfiles.d/plinth.conf 2>/dev/null || sudo install -d -o "$NP_USER" -g "$NP_USER" -m 0770 /run/plinth
-
-for unit in plinth-display plinth-button; do
-  sed -e "s|@USER@|$NP_USER|g" -e "s|@HOME@|$HOME_DIR|g" "$TARGET/system/$unit.service" \
-    | sudo tee "/etc/systemd/system/$unit.service" >/dev/null
-done
-if [ "$TEST" = 0 ]; then sudo systemctl daemon-reload; fi
 sudo systemctl enable plinth-display.service plinth-button.service >/dev/null 2>&1 \
   || warn "Services could not be enabled"
 # no login console on the display
@@ -227,29 +214,7 @@ open(path, "w").write(text.rstrip("\n") + "\n\n" + block)
 PY
 info "config.txt: disable_splash=1, avoid_warnings=1"
 
-THEME=/usr/share/plymouth/themes/plinth
-sudo install -d "$THEME"
-sudo rm -f "$THEME"/*.png   # images of older splash versions (e.g. the level bars)
-SPLASH_TMP=$(mktemp -d)
-"$VENV/bin/python" "$TARGET/system/make_splash.py" "$SPLASH_TMP" >/dev/null 2>&1 || die "Splash images not created"
-sudo install -m 0644 "$SPLASH_TMP"/*.png "$TARGET/system/plymouth/plinth.plymouth" \
-  "$TARGET/system/plymouth/plinth.script" "$THEME/"
-rm -rf "$SPLASH_TMP"
-if [ "$TEST" = 0 ]; then
-  info "Setting the splash theme (rebuilds the initramfs, takes a while) …"
-  sudo plymouth-set-default-theme -R plinth >/dev/null
-else
-  sudo plymouth-set-default-theme plinth >/dev/null 2>&1 || true
-fi
-# Don't end Plymouth when the system has finished booting: the loading animation keeps running until the app
-# ends it itself (helper splash-quit). Otherwise ~10 s of a frozen image or console/boot text in between.
-# Emergency brake: after 120 s the splash ends anyway (app does not start).
-sudo install -d /etc/systemd/system/plymouth-quit.service.d /etc/systemd/system/plymouth-quit-wait.service.d
-printf '[Service]\nType=simple\nRemainAfterExit=no\nExecStart=\nExecStart=-/bin/sh -c "sleep 120; exec /usr/bin/plymouth quit --retain-splash"\n' \
-  | sudo tee /etc/systemd/system/plymouth-quit.service.d/plinth.conf >/dev/null
-printf '[Service]\nExecStart=\nExecStart=/bin/true\n' | sudo tee /etc/systemd/system/plymouth-quit-wait.service.d/plinth.conf >/dev/null
-[ "$TEST" = 0 ] && sudo systemctl daemon-reload
-info "plinth splash active (rotation $ORIENT), runs until the app starts"
+info "Splash rotation $ORIENT, runs until the app starts"
 
 # ---------------------------------------------------------------- audio
 say "Sound card"

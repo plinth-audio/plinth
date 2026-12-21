@@ -8,6 +8,7 @@ The stand has a small round button on each side.
 |---|---|
 | **Right** | Stand off: press to switch it on. Stand on: **press briefly** to show the next view, **hold for 2 seconds** to switch it off. |
 | **Left** | Microphone on or off. Each press switches. The stand remembers the setting, also after a restart. |
+| **Both** | **Hold both** to set up the Wi-Fi again. After 3 seconds the display asks you to keep holding; 3 seconds later the stand opens its setup Wi-Fi. Let go in between to cancel. See [Wi-Fi](wifi.md). |
 
 When the microphone is off, the stand hears nothing and shows a calm view, usually a clock.
 

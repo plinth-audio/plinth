@@ -37,6 +37,84 @@ case "${1:-}" in
   splash-quit)
     # end the boot splash, keep the last image: the app takes over the display right after
     exec /usr/bin/plymouth quit --retain-splash ;;
+  system-apply)
+    # System parts (this helper, splash, services …) of the installed version, after an update (system/apply.sh).
+    # Takes no path: always the version ~/plinth/current of the user who called sudo.
+    user="${SUDO_USER:-}"
+    [[ "$user" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "unknown user" >&2; exit 2; }
+    home=$(getent passwd "$user" | cut -d: -f6)
+    dir=$(readlink -e "$home/plinth/current") || { echo "no installed version" >&2; exit 2; }
+    [[ "$dir" == "$home/plinth/versions/"* && -f "$dir/system/apply.sh" ]] || { echo "invalid version folder" >&2; exit 2; }
+    exec bash "$dir/system/apply.sh" "$user" ;;
+  # ---------- Wi-Fi (NetworkManager), see app/plinth/wifi.py ----------
+  wifi-scan)
+    # visible networks: SIGNAL<TAB>SECURITY<TAB>SSID per line (the SSID last, it may contain anything)
+    rfkill unblock wifi 2>/dev/null || true
+    nmcli radio wifi on 2>/dev/null || true
+    nmcli -t -e no -f SIGNAL,SECURITY,SSID dev wifi list --rescan yes ifname wlan0 2>/dev/null \
+      | sed -E 's/^([0-9]+):([^:]*):/\1\t\2\t/' ;;
+  wifi-country)
+    cc="${2:-}"
+    [[ "$cc" =~ ^[A-Z]{2}$ ]] || { echo "invalid country" >&2; exit 2; }
+    if command -v raspi-config >/dev/null; then
+      raspi-config nonint do_wifi_country "$cc" >/dev/null
+    else
+      iw reg set "$cc" 2>/dev/null || true
+    fi ;;
+  hotspot-start)
+    # stdin: line 1 SSID (plinth-XXXX), line 2 password (8–63 characters)
+    IFS= read -r ssid; IFS= read -r pw
+    [[ "$ssid" =~ ^plinth-[A-Za-z0-9]{1,12}$ ]] || { echo "invalid hotspot name" >&2; exit 2; }
+    [[ ${#pw} -ge 8 && ${#pw} -le 63 && "$pw" =~ ^[a-z0-9-]+$ ]] || { echo "invalid hotspot password" >&2; exit 2; }
+    rfkill unblock wifi 2>/dev/null || true
+    nmcli radio wifi on
+    nmcli con delete plinth-hotspot >/dev/null 2>&1 || true
+    nmcli con add type wifi ifname wlan0 con-name plinth-hotspot autoconnect no ssid "$ssid" \
+      802-11-wireless.mode ap 802-11-wireless.band bg 802-11-wireless.channel 6 \
+      ipv4.method shared ipv4.addresses 10.42.0.1/24 ipv6.method disabled \
+      wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
+      wifi-sec.pmf disable wifi-sec.psk "$pw" >/dev/null
+    nmcli --wait 30 con up plinth-hotspot >/dev/null ;;
+  hotspot-stop)
+    nmcli con down plinth-hotspot >/dev/null 2>&1 || true
+    nmcli con delete plinth-hotspot >/dev/null 2>&1 || true
+    nmcli dev set wlan0 autoconnect yes 2>/dev/null || true ;;
+  wifi-connect)
+    # stdin: line 1 SSID, line 2 password (empty = open network), line 3 "1" for a hidden network.
+    # Written as a keyfile (root only): the password never appears in a command line.
+    IFS= read -r ssid; IFS= read -r pw || true; IFS= read -r hidden || true
+    n=$(printf '%s' "$ssid" | wc -c)
+    [[ $n -ge 1 && $n -le 32 ]] || { echo "invalid network name" >&2; exit 2; }
+    if [ -n "$pw" ]; then
+      [[ ${#pw} -ge 8 && ${#pw} -le 64 ]] || { echo "wrong-password" >&2; exit 3; }
+      [[ "$pw" =~ ^[[:print:]]+$ ]] || { echo "invalid password" >&2; exit 2; }
+    fi
+    id="plinth-$(printf '%s' "$ssid" | sha256sum | cut -c1-8)"
+    file="/etc/NetworkManager/system-connections/$id.nmconnection"
+    bytes=$(printf '%s' "$ssid" | od -An -tu1 -v | tr -s ' \n' ';' | sed 's/^;//')
+    umask 077
+    {
+      printf '[connection]\nid=%s\ntype=wifi\ninterface-name=wlan0\nautoconnect=true\nautoconnect-priority=10\n\n' "$id"
+      printf '[wifi]\nmode=infrastructure\nssid=%s\n' "$bytes"
+      [ "$hidden" = 1 ] && printf 'hidden=true\n'
+      if [ -n "$pw" ]; then
+        esc=$(printf '%s' "$pw" | sed -e 's/\\/\\\\/g' -e 's/^ /\\s/')
+        printf '\n[wifi-security]\nkey-mgmt=wpa-psk\npsk=%s\n' "$esc"
+      fi
+      printf '\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n'
+    } > "$file.tmp"
+    chmod 600 "$file.tmp"; mv "$file.tmp" "$file"
+    nmcli con reload
+    if out=$(nmcli --wait 45 con up id "$id" ifname wlan0 2>&1); then
+      exit 0
+    fi
+    nmcli con delete id "$id" >/dev/null 2>&1 || rm -f "$file"
+    case "$out" in
+      *[Ss]ecrets*|*802.1[Xx]*|*psk*|*password*) echo "wrong-password" >&2; exit 3 ;;
+      *"No network"*|*"not found"*|*"No suitable"*) echo "not-found" >&2; exit 4 ;;
+      *) echo "$out" >&2; exit 1 ;;
+    esac ;;
   *)
-    echo "Usage: $0 reboot | poweroff | hostname NAME | splash-language LANG | splash-quit" >&2; exit 2 ;;
+    echo "Usage: $0 reboot | poweroff | hostname NAME | splash-language LANG | splash-quit |" \
+         "system-apply | wifi-scan | wifi-country CC | hotspot-start | hotspot-stop | wifi-connect" >&2; exit 2 ;;
 esac

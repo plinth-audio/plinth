@@ -9,6 +9,7 @@ Under **System → System**:
   "Microphone off". Older stands have a slider on the left instead of a button.
 - **Network name** – the name under which you find the settings, for example `http://livingroom.local`. If you
   have several stands, give each its own name. After changing it, log in once more at the new address.
+- **Wi-Fi** – the network the stand uses. **Change network** moves it to another Wi-Fi, see [Wi-Fi](wifi.md).
 - **Power supply** – if it says "too weak", the power supply or the cable is too weak. The stand may then crash or
   flicker. Use a good 5 V / 3 A USB-C power supply.
 - **More details** – device, system, Wi-Fi signal, IP address, temperature, memory, storage and uptime.
@@ -32,6 +33,7 @@ The settings page then asks for a new password. Your views and settings are kept
 | Problem | What to do |
 |---|---|
 | `http://plinth.local` does not open | Is your phone or computer on the same Wi-Fi? Wait two minutes after switching on. Some Android phones do not understand `.local` addresses – use the IP address instead (your router shows it). |
+| The display shows "Set up Wi-Fi" | The stand can't reach its Wi-Fi. Follow the steps on the display, see [Wi-Fi](wifi.md). |
 | The display does not react to music | Is the microphone switched on (left button)? Under **System → System**, does the microphone show a level? |
 | "No microphone signal" | The sound card is not found. Switch off, check the USB cable to the sound card, switch on again. |
 | The display flickers or the stand restarts | The power supply is too weak – see **Power supply** above. |

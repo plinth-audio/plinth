@@ -15,7 +15,8 @@ Use the [Raspberry Pi Imager](https://www.raspberrypi.com/software/) on your com
 - **Settings** (the imager asks before writing):
     - Hostname: `plinth`
     - User name `pi` and a password
-    - Your Wi-Fi name, password and country
+    - Your Wi-Fi name, password and country (needed for the installation; later the stand changes its
+      Wi-Fi by itself, see [Wi-Fi](../use/wifi.md))
     - Under "Services": enable SSH (with your public key, or with the password)
 
 Put the card into the Pi. Connect the sound card and the display – **only plug cables in or out while the power

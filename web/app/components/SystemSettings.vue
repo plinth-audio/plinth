@@ -54,6 +54,26 @@ async function saveName() {
 // ---------- actions (click twice) ----------
 const armed = ref<string | null>(null)
 let armTimer: ReturnType<typeof setTimeout> | undefined
+// Wi-Fi: open the setup hotspot (second click confirms)
+const wifiArmed = ref(false)
+let wifiTimer: ReturnType<typeof setTimeout> | undefined
+async function changeWifi() {
+  if (!wifiArmed.value) {
+    wifiArmed.value = true
+    clearTimeout(wifiTimer)
+    wifiTimer = setTimeout(() => { wifiArmed.value = false }, 6000)
+    return
+  }
+  wifiArmed.value = false
+  try {
+    await $fetch('/api/wifi/setup', { method: 'POST' })
+    message.value = { ok: true, text: tr('Setup Wi-Fi opened – follow the steps on the display.') }
+  }
+  catch (e: any) {
+    message.value = { ok: false, text: e?.data?.error ?? tr('The stand is not responding.') }
+  }
+}
+
 async function act(kind: 'reboot' | 'poweroff' | 'restart') {
   if (armed.value !== kind) {
     armed.value = kind
@@ -166,6 +186,16 @@ const details = computed(() => {
         </button>
       </div>
     </form>
+
+    <div class="row">
+      <div class="label">
+        <span>{{ tr('Wi-Fi') }}</span>
+        <span class="help">{{ wifiArmed ? tr('The stand leaves this network and opens its own setup Wi-Fi. The display shows how to go on.') : (info.wifi?.ssid ?? tr('Not connected by Wi-Fi')) }}</span>
+      </div>
+      <button class="btn" :class="{ danger: wifiArmed }" type="button" @click="changeWifi()">
+        {{ wifiArmed ? tr('Really change?') : tr('Change network') }}
+      </button>
+    </div>
 
     <div v-if="power" class="row">
       <span class="label">{{ tr('Power supply') }}</span>

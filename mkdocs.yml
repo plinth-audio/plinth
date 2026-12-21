@@ -47,6 +47,7 @@ nav:
   - Home: index.md
   - Use:
       - Getting started: use/index.md
+      - Wi-Fi: use/wifi.md
       - Views and layouts: use/views.md
       - Widgets: use/widgets.md
       - Music recognition: use/recognition.md

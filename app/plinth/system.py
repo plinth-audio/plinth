@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import platform
+import pwd
 import re
 import shutil
 import socket
@@ -186,6 +187,33 @@ class System:
                 self._busy = False
         threading.Thread(target=work, daemon=True, name=f"system-{kind}").start()
         return simulated
+
+    # ---------- system parts after an update ----------
+    SYSTEM_VERSION = "/usr/local/lib/plinth/system-version"
+
+    def apply_system_parts(self, version: str, root: str):
+        """Bring helper, splash, services … (system/apply.sh) to the running version, once per version.
+
+        Runs in the background after a successful start (trial run passed). Older helpers don't know
+        "system-apply" yet; then the version's apply.sh runs through sudo directly (the default user of
+        Raspberry Pi OS may do that without a password). If neither works, setup.sh has to be run by hand.
+        """
+        if self.simulated or (_read(self.SYSTEM_VERSION) or "") == version:
+            return
+
+        def go():
+            print(f"System: applying the system parts of version {version} …")
+            r = subprocess.run(["sudo", "-n", HELPER, "system-apply"], capture_output=True, text=True, timeout=900)
+            if r.returncode == 2 and "Usage" in r.stderr:           # helper from before system-apply
+                script = os.path.join(root, "current", "system", "apply.sh")
+                r = subprocess.run(["sudo", "-n", "bash", script, pwd.getpwuid(os.getuid()).pw_name],
+                                   capture_output=True, text=True, timeout=900)
+            if r.returncode == 0:
+                print(f"System: system parts of version {version} applied")
+                self._splash_language(i18n.language())          # apply.sh installs the English texts
+            else:
+                print(f"System: system parts not applied (run setup.sh once): {(r.stderr or r.stdout).strip()[-300:]}")
+        threading.Thread(target=go, daemon=True, name="system-apply").start()
 
     def reboot(self) -> bool:
         return self._act("reboot", "Restarting …", lambda: self._helper("reboot"), self.simulated)

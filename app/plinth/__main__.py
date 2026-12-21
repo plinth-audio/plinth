@@ -259,10 +259,30 @@ def main():
     if system.simulated:
         print("System: restart/shut down/name are only simulated (helper missing)")
     from .control import Control
+    from .wifi import WifiManager
+    from .wifi_screen import WIFI_HINT_SECONDS, WifiScreen
+    wifi = WifiManager(os.path.dirname(os.path.abspath(args.config)))
+    wifi.start()
+    if wifi.simulated:
+        print("Wi-Fi: setup hotspot only simulated (no NetworkManager/helper)")
+    wifi_screen = WifiScreen((WIDTH, HEIGHT))
 
     def press_next():                 # short button press: next in the list, ends the idle view
         store.next_view()
-    Control({"next": press_next, "poweroff": system.poweroff, "reboot": system.reboot}).start()
+    # both dots held (button service): first a note "keep holding", 3 s later the Wi-Fi setup
+    wifi_hint = {"at": None}
+
+    def hint_on():
+        wifi_hint["at"] = time.monotonic()
+
+    def hint_off():
+        wifi_hint["at"] = None
+
+    def wifi_setup():
+        hint_off()
+        wifi.start_setup()
+    Control({"next": press_next, "poweroff": system.poweroff, "reboot": system.reboot,
+             "wifi-setup": wifi_setup, "wifi-hint": hint_on, "wifi-hint-off": hint_off}).start()
     print(f"Version {updater.version}" + ("" if updater.installed else " (development folder, no updates)"))
 
     def meta() -> dict:
@@ -302,7 +322,7 @@ def main():
         auth = None if args.no_auth else Auth(args.auth_file or AUTH_PATH, args.reset_flag or DEFAULT_RESET_FLAG)
         web = WebServer(store, meta, lambda: status, lambda: preview["jpeg"],
                         os.path.abspath(args.web_dir), auth, args.web_host, args.web_port, updater, system,
-                        plugins, recognition, editor)
+                        plugins, recognition, editor, wifi)
         web.start()
         updater.start_background()
 
@@ -489,6 +509,13 @@ def main():
         if no_signal_for > 1.5:
             msg = font.render(i18n.tr("No signal from \"{name}\" – microphone access allowed?", name=source.name), True, (140, 140, 140))
             out.blit(msg, msg.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
+        if wifi.screen and not in_editor:       # Wi-Fi setup: what to do next instead of the views
+            out = wifi_screen.draw(wifi, i18n.language())
+        hint_at = wifi_hint["at"]
+        if hint_at is not None and now - hint_at > WIFI_HINT_SECONDS + 2:
+            wifi_hint["at"] = hint_at = None        # button service gone quiet: don't keep the note
+        if hint_at is not None:
+            out = wifi_screen.hint(min(1.0, (now - hint_at) / WIFI_HINT_SECONDS), i18n.language())
         if system.overlay:
             out = draw_overlay(system.overlay)
         if show_info:
@@ -514,6 +541,7 @@ def main():
             "fps": round(clock.get_fps(), 1),
             "broken": sorted({k[0] for k, r in renderers.items() if r.broken}),
             "mic": mic_state,
+            "wifi": wifi.state,
             "overlay": system.overlay["kind"] if system.overlay else None,
             "recognition": recognition.status(),
         }
@@ -522,6 +550,8 @@ def main():
         if not healthy and frame_no >= 10 * args.fps and (web is None or web.ready):
             healthy = True
             health_ok()
+            if updater.installed:       # one-click update: bring helper, splash, services … along (system/apply.sh)
+                system.apply_system_parts(updater.version, updater.root)
         if updater.restart_requested or system.restart_requested:
             running = False
         if args.screenshot and frame_no >= args.frames:
@@ -536,7 +566,8 @@ def main():
                 print(f"Performance: {st_n / (now - st_t0):4.1f} fps, CPU {1000 * cpu / st_n:5.1f} ms/frame "
                       f"({100 * cpu / (now - st_t0):3.0f} % of a core), view \"{name}\", state {state}")
                 st_t0, st_cpu, st_n = now, time.process_time(), 0
-        clock.tick(min(args.fps, view.fps(widgets_now, args.fps) if view is not None else args.fps))
+        clock.tick(args.fps if wifi_hint["at"] is not None
+                   else min(args.fps, view.fps(widgets_now, args.fps) if view is not None else args.fps))
 
     if terminating and not system.overlay:   # dark when stopping instead of a frozen image
         output.black()

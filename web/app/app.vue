@@ -3,7 +3,15 @@ const { state, status, preview, connected, error, auth, start, setGlobal, update
 const editing = ref<string | null>(null) // uid of the view in the layout editor
 
 const update = useUpdate()
+// in the stand's setup hotspot (wifi.py): only the Wi-Fi setup page, nothing else
+const portal = ref<any>(null)
 onMounted(async () => {
+  const p = await $fetch<any>('/api/wifi/portal').catch(() => null)
+  if (p?.portal) {
+    await setLanguage(p.setup_required ? browserLanguage() : (p.language ?? 'en'))
+    portal.value = p
+    return
+  }
   await start()
   if (auth.value?.logged_in) update.load()
 })
@@ -125,7 +133,8 @@ watch(() => settings.value?.globals.language as string | undefined, (l) => {
 </script>
 
 <template>
-  <AuthScreen v-if="gate === 'setup' || gate === 'login'" :key="gate" :mode="gate" />
+  <WifiSetup v-if="portal" :info="portal" />
+  <AuthScreen v-else-if="gate === 'setup' || gate === 'login'" :key="gate" :mode="gate" />
   <p v-else-if="!gate && error" class="error lone" role="alert">
     {{ error }}
   </p>
