@@ -106,6 +106,14 @@ case "${1:-}" in
     chmod 600 "$file.tmp"; mv "$file.tmp" "$file"
     nmcli con reload
     if out=$(nmcli --wait 45 con up id "$id" ifname wlan0 2>&1); then
+      # older profiles for the same network (e.g. from the first setup) would only compete with this one
+      nmcli -t -f UUID,TYPE con show | while IFS=: read -r uuid type; do
+        [ "$type" = 802-11-wireless ] || continue
+        [ "$(nmcli -e no -g connection.id con show uuid "$uuid")" = "$id" ] && continue
+        [ "$(nmcli -e no -g 802-11-wireless.mode con show uuid "$uuid")" = ap ] && continue
+        [ "$(nmcli -e no -g 802-11-wireless.ssid con show uuid "$uuid")" = "$ssid" ] || continue
+        nmcli con delete uuid "$uuid" >/dev/null 2>&1 || true
+      done
       exit 0
     fi
     nmcli con delete id "$id" >/dev/null 2>&1 || rm -f "$file"

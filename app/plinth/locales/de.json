@@ -657,5 +657,17 @@
  "This takes up to a minute.": "Das dauert bis zu einer Minute.",
  "Wi-Fi passwords have 8 to 63 characters": "WLAN-Passwörter haben 8 bis 63 Zeichen",
  "Set up Wi-Fi again?": "WLAN neu einrichten?",
- "Keep holding both buttons. Let go to cancel.": "Beide Knöpfe weiter halten. Loslassen bricht ab."
+ "Keep holding both buttons. Let go to cancel.": "Beide Knöpfe weiter halten. Loslassen bricht ab.",
+ "Updating to version {version}": "Update auf Version {version}",
+ "Updating …": "Update läuft …",
+ "Switching back to version {version} …": "Wechsle zurück zu Version {version} …",
+ "Starting version {version} …": "Starte Version {version} …",
+ "This takes a few seconds.": "Das dauert ein paar Sekunden.",
+ "Back on version {version}": "Wieder auf Version {version}",
+ "Updated to version {version}": "Aktualisiert auf Version {version}",
+ "Version {version} did not start": "Version {version} ist nicht gestartet",
+ "The stand went back to version {version}. Nothing was lost.": "Der Ständer ist zurück auf Version {version}. Es ist nichts verloren gegangen.",
+ "Please leave the stand plugged in.": "Bitte den Ständer nicht ausstecken.",
+ "Downloading … {percent} %": "Lädt herunter … {percent} %",
+ "Downloading …": "Lädt herunter …"
 }

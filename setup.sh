@@ -133,9 +133,11 @@ ln -s "../../venvs/$HASH" "$NEW/venv"
 PREV=""
 [ -e "$ROOT/current" ] && PREV=$(readlink -e "$ROOT/current")
 TARGET="$ROOT/versions/$VERSION"
-rm -rf "$TARGET.old"; [ -d "$TARGET" ] && mv "$TARGET" "$TARGET.old"
+# (sudo as fallback: older versions left root-owned __pycache__ files behind)
+rmtree() { rm -rf "$1" 2>/dev/null || sudo rm -rf "$1"; }
+rmtree "$TARGET.old"; [ -d "$TARGET" ] && mv "$TARGET" "$TARGET.old"
 mv "$NEW" "$TARGET"
-rm -rf "$TARGET.old"
+rmtree "$TARGET.old"
 ln -sfn "versions/$VERSION" "$ROOT/current.tmp" && mv -Tf "$ROOT/current.tmp" "$ROOT/current"
 if [ -n "$PREV" ] && [ "$PREV" != "$TARGET" ] && [ -d "$PREV" ]; then
   ln -sfn "versions/$(basename "$PREV")" "$ROOT/previous.tmp" && mv -Tf "$ROOT/previous.tmp" "$ROOT/previous"
@@ -247,4 +249,11 @@ say "Done"
 info "After a restart the display shows the splash and then the app – no console."
 info "Web interface: http://$CUR.local  (set a password on first visit)"
 info "Log: journalctl -u plinth-display -f"
-info "Restart needed now: sudo reboot"
+if [ "$TEST" = 0 ] && systemctl is-active --quiet plinth-display; then
+  # already running (repeat setup): start the app with the new version right away
+  sudo systemctl restart plinth-display
+  info "App restarted with version $VERSION"
+  info "Only after changes to the boot settings: sudo reboot"
+else
+  info "Restart needed now: sudo reboot"
+fi

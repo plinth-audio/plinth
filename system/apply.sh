@@ -18,6 +18,7 @@ SYS="$DIR/system"
 VERSION=$(tr -d '[:space:]' < "$DIR/VERSION")
 TEST=${NP_TEST:-0}
 PY="$DIR/venv/bin/python"
+export PYTHONDONTWRITEBYTECODE=1    # no root-owned __pycache__ in the user's version folders
 [ -x "$PY" ] || PY=python3
 info() { printf '    %s\n' "$*"; }
 
@@ -77,6 +78,9 @@ printf '[Service]\nType=simple\nRemainAfterExit=no\nExecStart=\nExecStart=-/bin/
 printf '[Service]\nExecStart=\nExecStart=/bin/true\n' > /etc/systemd/system/plymouth-quit-wait.service.d/plinth.conf
 [ "$TEST" = 0 ] && systemctl daemon-reload
 info "Boot splash installed"
+
+# earlier versions left root-owned __pycache__ files here; the updater could not delete old versions then
+[ -d "$HOME_DIR/plinth" ] && find "$HOME_DIR/plinth" -xdev -user root -exec chown -h "$NP_USER:" {} + 2>/dev/null || true
 
 echo "$VERSION" > /usr/local/lib/plinth/system-version
 info "System parts of version $VERSION applied"

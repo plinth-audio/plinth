@@ -6,6 +6,7 @@ Keys (on a Mac): space = next view, C = colour, F = FPS/level, Q/Esc = quit
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import signal
 import sys
@@ -181,6 +182,25 @@ def main():
     if args.fullscreen:
         pygame.mouse.set_visible(False)
     print(f"Output: {output.mode}")
+
+    # after an update: show at once what is happening (the views need a few more seconds)
+    from . import update_screen as upd
+    upd_screen = upd.UpdateScreen((WIDTH, HEIGHT))
+    upd_state: dict = {}
+    if os.environ.get("PLINTH_ROOT"):
+        try:
+            with open(os.path.join(os.environ["PLINTH_ROOT"], "state", "update.json"), encoding="utf-8") as f:
+                upd_state = json.load(f)
+        except (OSError, ValueError):
+            upd_state = {}
+    upd_trial = upd_state.get("pending") or None           # this start is the trial run of a new version
+    upd_result = None                                       # {"screen", "until"}: result shown after the start
+    last = upd_state.get("last_result") or {}
+    if not upd_trial and last and not last.get("ok") and time.time() - float(last.get("at") or 0) < 120:
+        upd_result = {"screen": upd.result_screen(last), "until": None}     # rolled back just now
+    if upd_trial:
+        output.present(upd_screen.draw(upd.start_screen(upd_trial.get("to") or "", bool(upd_trial.get("rollback"))),
+                                       time.monotonic()))
     print(f"Font: {fonts.source()}")
 
     analyzer = Analyzer(args.samplerate, bands=args.bands,
@@ -516,6 +536,16 @@ def main():
             wifi_hint["at"] = hint_at = None        # button service gone quiet: don't keep the note
         if hint_at is not None:
             out = wifi_screen.hint(min(1.0, (now - hint_at) / WIFI_HINT_SECONDS), i18n.language())
+        upd_now = upd.job_screen(updater.job, (updater.available or {}).get("version"))
+        if upd_now is None and upd_result is not None:
+            if upd_result["until"] is None:
+                upd_result["until"] = now + upd.RESULT_SECONDS[not upd_result["screen"].get("bad")]
+            if now < upd_result["until"]:
+                upd_now = upd_result["screen"]
+            else:
+                upd_result = None
+        if upd_now is not None and not in_editor:
+            out = upd_screen.draw(upd_now, now)
         if system.overlay:
             out = draw_overlay(system.overlay)
         if show_info:
@@ -550,6 +580,9 @@ def main():
         if not healthy and frame_no >= 10 * args.fps and (web is None or web.ready):
             healthy = True
             health_ok()
+            if upd_trial and upd_result is None:          # the launcher accepts this version now
+                upd_result = {"screen": upd.result_screen({"ok": True, "to": upd_trial.get("to"),
+                                                           "rollback": upd_trial.get("rollback")}), "until": None}
             if updater.installed:       # one-click update: bring helper, splash, services … along (system/apply.sh)
                 system.apply_system_parts(updater.version, updater.root)
         if updater.restart_requested or system.restart_requested:
@@ -566,7 +599,7 @@ def main():
                 print(f"Performance: {st_n / (now - st_t0):4.1f} fps, CPU {1000 * cpu / st_n:5.1f} ms/frame "
                       f"({100 * cpu / (now - st_t0):3.0f} % of a core), view \"{name}\", state {state}")
                 st_t0, st_cpu, st_n = now, time.process_time(), 0
-        clock.tick(args.fps if wifi_hint["at"] is not None
+        clock.tick(args.fps if wifi_hint["at"] is not None or upd_now is not None
                    else min(args.fps, view.fps(widgets_now, args.fps) if view is not None else args.fps))
 
     if terminating and not system.overlay:   # dark when stopping instead of a frozen image
