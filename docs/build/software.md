@@ -2,7 +2,7 @@
 
 You do this once. Afterwards everything – settings and updates – happens in the browser.
 
-!!! info "Work in progress"
+!!! info "Good to know"
     Right now the first installation needs a computer and a few commands in a terminal. A ready-made SD card
     image that needs no terminal at all is planned.
 

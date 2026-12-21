@@ -4,7 +4,7 @@
 the base comes alive with the music playing in the room: spectrum, waveform, VU meters, a glowing line, and calm
 clocks when it is quiet. If you like, it also recognizes the song and shows title, artist and cover.
 
-> **Status:** work in progress. The first public release is being prepared. Documentation: [plinth-audio.github.io/plinth](https://plinth-audio.github.io/plinth/).
+> **Status:** version 0.1.0 is released, built and in daily use. Documentation: [plinth-audio.github.io/plinth](https://plinth-audio.github.io/plinth/).
 
 This repository contains the **software** that runs on the stand (a Raspberry Pi Zero 2 W):
 

@@ -1,8 +1,6 @@
 # Assemble the stand
 
-!!! warning "Preview"
-    These drawings come straight from the 3D model of the enclosure. The current version has not been fully built
-    and tested yet, so details may still change.
+These drawings come straight from the 3D model of the enclosure.
 
 **You need:** a small Phillips screwdriver, small pliers or a side cutter, and about an hour.
 
@@ -48,6 +46,16 @@ Fasten each clamp with 3 screws M2.5.
 ## 5 · Sound card
 
 ![Step 5](assembly/soundcard.png)
+
+!!! warning "Prepare the sound card first"
+    The sound card only fits as a bare board:
+
+    1. **Remove the case.** Open the plastic case and take the board out. The case is not used again.
+    2. **Remove the audio output socket.** Cut off the 3.5 mm socket for the audio output at the front of the board
+       with the side cutter, close to the board. The stand only listens, so the output is not needed – but with
+       the socket in place, the board does not fit into the grooves.
+
+    Do not touch the two microphones on the board.
 
 Plug the angled OTG cable into the sound card. Slide the sound card into the two grooves under the ceiling of the
 chamber, microphones facing the ceiling, until the microphones sit under the two small holes in the top.
