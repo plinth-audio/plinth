@@ -1,0 +1,66 @@
+site_name: Plinth
+site_description: A record stand that listens – build it, use it, extend it.
+site_url: https://plinth-audio.github.io/plinth/
+repo_url: https://github.com/plinth-audio/plinth
+repo_name: plinth-audio/plinth
+edit_uri: edit/main/docs/
+copyright: Documentation licensed CC BY-NC-SA 4.0 · Software PolyForm Noncommercial 1.0.0
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: blue
+      toggle: { icon: material/brightness-4, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: blue
+      toggle: { icon: material/brightness-7, name: Light mode }
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.suggest
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.keys
+  - pymdownx.tabbed: { alternate_style: true }
+
+nav:
+  - Home: index.md
+  - Use:
+      - Getting started: use/index.md
+      - Views and layouts: use/views.md
+      - Widgets: use/widgets.md
+      - Music recognition: use/recognition.md
+      - Your record collection: use/discogs.md
+      - Plugins: use/plugins.md
+      - Updates: use/updates.md
+      - System and help: use/system.md
+  - Build:
+      - Overview: build/index.md
+      - Assemble the stand: build/assembly.md
+      - Dimensions: build/dimensions.md
+      - Install the software: build/software.md
+  - Extend:
+      - Overview: extend/index.md
+      - Write a widget: extend/widgets.md
+      - Write a recognition service: extend/recognizers.md
+      - Package and share a plugin: extend/plugins.md
+      - Develop on a computer: extend/development.md
+      - How it works: extend/architecture.md
+
+exclude_docs: |
+  LICENSE.txt

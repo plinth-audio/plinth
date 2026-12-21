@@ -1,0 +1,42 @@
+#!/bin/bash
+# Root helper of the display app. The only way the app (running as a normal user) gets root
+# rights. setup.sh installs it to /usr/local/lib/plinth/helper (root:root, 0755) and allows it via
+#   /etc/sudoers.d/plinth:  <user> ALL=(root) NOPASSWD: /usr/local/lib/plinth/helper
+# Every input is checked here – never trust the app.
+set -euo pipefail
+
+case "${1:-}" in
+  reboot)
+    exec systemctl reboot ;;
+  poweroff)
+    exec systemctl poweroff ;;
+  hostname)
+    name="${2:-}"
+    if [[ ! "$name" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+      echo "invalid name" >&2; exit 2
+    fi
+    hostnamectl set-hostname "$name"
+    if grep -q '^127\.0\.1\.1' /etc/hosts; then
+      sed -i "s/^127\.0\.1\.1.*/127.0.1.1\t$name/" /etc/hosts
+    else
+      printf '127.0.1.1\t%s\n' "$name" >> /etc/hosts
+    fi
+    systemctl restart avahi-daemon 2>/dev/null || true   # new name.local on the network right away
+    ;;
+  splash-language)
+    # shutdown/restart text of the splash in the stand's language (images made by make_splash.py)
+    lang="${2:-}"
+    [[ "$lang" =~ ^[a-z]{2}$ ]] || { echo "invalid language" >&2; exit 2; }
+    theme=/usr/share/plymouth/themes/plinth
+    for img in off reboot; do
+      [ -f "$theme/$img-$lang.png" ] || { echo "no splash images for $lang" >&2; exit 2; }
+    done
+    for img in off reboot; do
+      cmp -s "$theme/$img-$lang.png" "$theme/$img.png" || install -m 0644 "$theme/$img-$lang.png" "$theme/$img.png"
+    done ;;
+  splash-quit)
+    # end the boot splash, keep the last image: the app takes over the display right after
+    exec /usr/bin/plymouth quit --retain-splash ;;
+  *)
+    echo "Usage: $0 reboot | poweroff | hostname NAME | splash-language LANG | splash-quit" >&2; exit 2 ;;
+esac

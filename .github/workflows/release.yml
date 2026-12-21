@@ -1,0 +1,41 @@
+# Build and publish a release whenever a tag "v1.2.0" (or "v1.3.0-beta.1") is pushed:
+#   git tag v1.2.0 && git push origin v1.2.0
+# Tags with a hyphen (-beta.1, -rc.1) are published as pre-releases; stands only see them
+# with "Beta versions" switched on. The release text appears in the web interface as "What's new".
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build package
+        run: python3 release/build.py --version "${GITHUB_REF_NAME#v}" --repo "$GITHUB_REPOSITORY" --out dist
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""
+          case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes $pre

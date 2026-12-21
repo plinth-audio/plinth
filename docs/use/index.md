@@ -1,0 +1,52 @@
+# Getting started
+
+## The two buttons
+
+The stand has a small round button on each side.
+
+| Button | What it does |
+|---|---|
+| **Right** | Stand off: press to switch it on. Stand on: **press briefly** to show the next view, **hold for 2 seconds** to switch it off. |
+| **Left** | Microphone on or off. Each press switches. The stand remembers the setting, also after a restart. |
+
+When the microphone is off, the stand hears nothing and shows a calm view, usually a clock.
+
+!!! tip "Switching off"
+    Hold the right button for 2 seconds and wait until the display is dark before you pull the plug.
+
+## Open the settings
+
+All settings are in your browser – on your phone, tablet or computer. No app, no cables.
+
+1. Make sure your device is on the same Wi-Fi as the stand.
+2. Open **<http://plinth.local>** in the browser.
+3. The very first time, you choose a **password**. Only people who know it can change the settings.
+   Your browser or password manager can remember it.
+
+!!! note "Several stands?"
+    Each stand has a network name. If you have more than one, give each its own name under
+    **System → Network name**, for example `livingroom`. Its address is then `http://livingroom.local`.
+
+## Finding your way around
+
+The settings have four areas at the top:
+
+- **Display** – what the display is showing right now, and your views.
+- **Music** – song recognition, the song library and your record collection.
+- **Plugins** – install and manage add-ons.
+- **System** – language, sound, network name, restart, updates and password.
+
+A dot next to an area means something is waiting for you there, for example an update.
+
+## Language
+
+Plinth speaks English and German. Choose the language under **System → Language**. It applies to the web
+interface and to the display (dates, the word clock and so on).
+
+## Sound
+
+Under **System → Sound** you can fine-tune how the stand listens:
+
+- **Dynamic range** – smaller values make the display jump more, larger values make it calmer.
+- **Silence threshold** – anything quieter than this counts as silence. After a while of silence the stand shows
+  its idle layout (see [Views and layouts](views.md)).

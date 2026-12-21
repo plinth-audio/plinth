@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Plinth
+Description=Calm startup, restart and shutdown screen of Plinth
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/plinth
+ScriptFile=/usr/share/plymouth/themes/plinth/plinth.script

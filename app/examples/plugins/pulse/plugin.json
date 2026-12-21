@@ -1,0 +1,8 @@
+{
+  "id": "pulse",
+  "name": "Pulse",
+  "version": "1.0.0",
+  "api_version": 1,
+  "author": "Plinth",
+  "description": "A circle that pulses with the bass. Example for your own plugins."
+}

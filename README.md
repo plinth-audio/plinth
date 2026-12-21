@@ -1,0 +1,40 @@
+# Plinth
+
+**A record stand that listens.** Lean an album cover against the clear acrylic panel, and the 8.8″ bar display in
+the base comes alive with the music playing in the room: spectrum, waveform, VU meters, a glowing line, and calm
+clocks when it is quiet. If you like, it also recognizes the song and shows title, artist and cover.
+
+> **Status:** work in progress. The first public release is being prepared. Documentation: [plinth-audio.github.io/plinth](https://plinth-audio.github.io/plinth/).
+
+This repository contains the **software** that runs on the stand (a Raspberry Pi Zero 2 W):
+
+| Folder | What it is |
+|---|---|
+| `app/` | The display app (Python, pygame). Visualizations are plugins ("views"). |
+| `web/` | The web interface (Nuxt, built to static files) for all settings and one-click updates. |
+| `system/` | Button service, boot splash, systemd units. |
+| `setup.sh`, `deploy.sh` | Set up a Pi from scratch, or deploy from a Mac during development. |
+| `release/` | Builds the release package that stands download as updates. |
+| `docs/` | The documentation website (build, use, extend). |
+
+Related repositories:
+
+- [plinth-hardware](https://github.com/plinth-audio/plinth-hardware): the 3D-printed enclosure, print files,
+  drawings and the shopping list.
+- [plinth-plugins](https://github.com/plinth-audio/plinth-plugins): the plugin catalog (for example song
+  recognition).
+
+## License
+
+Free for **personal and other noncommercial use**: use it, change it, extend it, share it.
+Commercial use (selling stands, kits or the software, or using it in a business) needs permission – see
+[COMMERCIAL.md](COMMERCIAL.md).
+
+- Software: [PolyForm Noncommercial 1.0.0](LICENSE.md)
+- Documentation in `docs/`: [CC BY-NC-SA 4.0](docs/LICENSE.txt)
+
+This is *source-available* software, not "open source" in the OSI sense, because commercial use is not included.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).

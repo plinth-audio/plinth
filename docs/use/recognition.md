@@ -1,0 +1,67 @@
+# Music recognition
+
+The stand can recognize which song is playing and show its title, artist and cover. This is **off** until you
+switch it on. Everything else works just the same without it.
+
+## Switch it on
+
+1. Go to **Music → Music recognition**.
+2. Choose a service. **Demo** shows made-up titles and is just for trying things out. Real services come as
+   [plugins](plugins.md) – for example ShazamIO (below).
+3. For real services the stand asks first. While music is playing, it then now and then sends a short recording
+   (a few seconds) or a fingerprint calculated from it over the internet. This never happens during silence and
+   never when the microphone is off.
+
+Services that send real audio also wait while people are talking at the stand – the title shown stays until then.
+Shazam only sends a fingerprint from which no voice can be heard, so it recognizes a new song even during a
+conversation.
+
+### ShazamIO
+
+1. Under **Plugins → Catalog**, tap **Install** next to "ShazamIO". The stand downloads a few extra programs from
+   the internet; this takes a few minutes, and the progress is shown.
+2. Under **Music → Music recognition**, choose "ShazamIO" and confirm.
+
+!!! warning "Unofficial"
+    ShazamIO is not an official Shazam product. It may stop working at some point. Everything else on the stand
+    keeps working as usual.
+
+## When does it recognize a new song?
+
+- After the short pause between two songs, usually within about 5 seconds.
+- When one song runs straight into the next (live albums, mixes), usually from the changed sound. You can switch
+  this off under **Detect song changes without a pause**.
+- To be safe it also checks at the interval you set under **Check whether a new song is playing**. Shorter means
+  faster, but more requests over the internet. Some services do not allow frequent requests (ShazamIO at most every
+  30 seconds) – that is noted there.
+- ShazamIO also knows where in the song you are. The stand then asks again exactly when the song ends.
+
+If a song has ended and the next one is not recognized, the title disappears from the display after a few seconds.
+
+## Where the title appears
+
+You decide that in your [views](views.md):
+
+- With the widgets **Cover**, **Title** and **Progress** you place them exactly where you want – best in a separate
+  layout for **Song recognized**. The widget **Cover and title** shows both together.
+- The **Notification** shows a new song briefly for a few seconds.
+- As a colour you can choose **From the cover** almost everywhere.
+
+## Library: recognizing songs by itself
+
+When the service recognizes a song, the stand keeps listening and remembers a **fingerprint** of the song – no
+music, just numbers. When the song plays again later, the stand recognizes it by itself: faster, without the
+internet and without asking the service. This way you run into Shazam's limits less often.
+
+You find it under **Music → Library**.
+
+- A song gets **more complete every time it plays**. It only learns what it has heard, and only parts without
+  talking and without pauses. The blue bar under each song shows which parts it already knows.
+- The table shows how much of each song is learned, how often it was recognized again and when it was added.
+  Search by title, artist or album, filter (for example "Never recognized again" or "Partly learned"), and click a
+  column header to sort. The library needs about 1 MB per minute of music.
+- **Remove** a song if something was learned wrongly: select rows (also several), then "Remove". It is learned
+  again the next time it is recognized. "Delete all" empties the library.
+- If the stand only knows part of a song, it checks the position in the song once with the service – choruses
+  repeat, and the progress would be wrong otherwise.
+- The switch at the top turns learning and recognizing off. It only works while a recognition service is chosen.
