@@ -4,9 +4,9 @@ Plinth is built from a 3D-printed enclosure and ready-made parts. **No soldering
 together.
 
 !!! info "Print files and drawings"
-    The enclosure and its print files live in the
-    [plinth-hardware](https://github.com/plinth-audio/plinth-hardware) repository; the [dimensions](dimensions.md)
-    page has drawings of the stand and the acrylic panel.
+    **[Download the print files](https://github.com/plinth-audio/plinth-hardware/releases/latest)** – the newest release of
+    [plinth-hardware](https://github.com/plinth-audio/plinth-hardware). The [dimensions](dimensions.md) page has
+    drawings of the stand and the acrylic panel.
 
 ## What you need
 
@@ -30,7 +30,7 @@ together.
 
 | Part | Notes |
 |---|---|
-| Printed parts | Base, bottom plate, edge cap, two display clamps, cover ledge with pins, two button dots, four feet. Print files: [plinth-hardware](https://github.com/plinth-audio/plinth-hardware). |
+| Printed parts | Base, bottom plate, edge cap, two display clamps, cover ledge with pins, two button dots, four feet. [Print files](https://github.com/plinth-audio/plinth-hardware/releases/latest). |
 | Clear acrylic panel, 5 mm | About 250 mm wide; 190–240 mm high depending on what you want to lean against it. Many DIY stores cut acrylic to size. |
 | Screws | M3 for the bottom plate, M2.5 self-tapping for the display clamps and the driver board, M2 for the Pi. |
 
@@ -39,6 +39,19 @@ together.
 The enclosure was developed on a Bambu Lab X1C with PLA. The base is printed upside down on its top surface and
 needs no supports; the print files contain all settings. Base and bottom plate together take about 12 hours,
 all small parts about 3 hours.
+
+From the [newest release](https://github.com/plinth-audio/plinth-hardware/releases/latest) you need:
+
+| File | Contents |
+|---|---|
+| `print_base_and_plate.3mf` | Base and bottom plate (about 12 hours) |
+| `print_installation_parts.3mf` | Display clamps, cover ledge, pins and button dots |
+| `print_edge_cap.3mf` | Cap for the top edge of the acrylic panel |
+| `print_feet.3mf` | Four feet – TPU grips best, PLA works too |
+
+Open them in Bambu Studio with **Open as project**, so the print settings are kept. `print_all_parts.3mf` has
+everything except the base on one plate, if you print the bottom plate separately. The release also has every part
+as STL and the whole stand as STEP for other slicers and CAD programs.
 
 ## Then
 
