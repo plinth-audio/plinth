@@ -1,6 +1,6 @@
 # How it works
 
-An overview for people who want to change Plinth itself. To add widgets or recognition services you do not need
+An overview for people who want to change plinth itself. To add widgets or recognition services you do not need
 any of this – see [Write a widget](widgets.md).
 
 ## Overview
@@ -96,6 +96,6 @@ starts the app without plugins and without user widgets, until the user chooses 
 ## The Pi
 
 `setup.sh` installs packages, the app in the layout above, the services, the root helper with a sudoers rule,
-a silent boot (no console text, the Plymouth theme "Plinth" from kernel start until the app runs), and the USB
+a silent boot (no console text, the Plymouth theme "plinth" from kernel start until the app runs), and the USB
 sound card as default input. Settings live in `~/.config/plinth/`, separate from the code, and are kept during
 updates.

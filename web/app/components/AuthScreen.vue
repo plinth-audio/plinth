@@ -43,7 +43,7 @@ async function submit() {
       <template v-if="mode === 'setup'">
         <h1>{{ tr('Welcome') }}</h1>
         <p class="muted">
-          {{ tr('Choose a password for your Plinth. Only people who know it can change its settings on this page.') }}
+          {{ tr('Choose a password for your plinth. Only people who know it can change its settings on this page.') }}
         </p>
         <PasswordField v-model="pw" :label="tr('New password')" autocomplete="new-password" autofocus />
         <PasswordField v-model="pw2" :label="tr('Repeat password')" autocomplete="new-password" />

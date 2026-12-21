@@ -1,6 +1,6 @@
 # Develop on a computer
 
-You do not need a stand to work on Plinth. The display app and the web interface run on a Mac or Linux computer:
+You do not need a stand to work on plinth. The display app and the web interface run on a Mac or Linux computer:
 the display appears in a window of 1920 × 480 pixels, and the computer's microphone listens.
 
 ## Set up

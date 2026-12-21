@@ -50,7 +50,7 @@ is off**. Then switch on and wait 2–3 minutes.
     ```
 
 `setup.sh` installs everything the stand needs: the app, the web interface, the button service, a silent boot
-with the Plinth start screen (no console text on the display), the sound card as default input and the
+with the plinth start screen (no console text on the display), the sound card as default input and the
 services that start it all. It can be run again at any time; every step checks whether it is already done.
 
 When it is finished, restart the Pi:

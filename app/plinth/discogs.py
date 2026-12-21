@@ -26,7 +26,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 
 API = os.environ.get("PLINTH_DISCOGS_API", "https://api.discogs.com")
-AGENT = "Plinth/1.0"
+AGENT = "plinth/1.0"
 COVER = 480                 # edge length of the stored covers (the display is 480 high)
 SYNC_EVERY = 6 * 3600       # s
 COVER_SPACING = 1.1         # s between two cover downloads

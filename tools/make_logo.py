@@ -1,13 +1,15 @@
-"""Build the Plinth logo files: the wave mark and the "plinth" wordmark.
+"""Build the plinth logo files: the wave mark and the "plinth" wordmark.
 
 The wordmark text is converted to outlines, so the SVG files need no font.
 
     pip install fonttools uharfbuzz resvg-py
     python -m fontTools.varLib.instancer "Outfit[wght].ttf" wght=500 -o Outfit-Medium.ttf
-    python tools/make_logo.py --font Outfit-Medium.ttf --out docs/assets/logo
+    python tools/make_logo.py --font Outfit-Medium.ttf      # → docs/assets/logo, system/plymouth
 
 Font: Outfit (SIL Open Font License 1.1), https://github.com/google/fonts/tree/main/ofl/outfit
 """
+from __future__ import annotations
+
 import argparse
 import math
 import os
@@ -89,7 +91,7 @@ def bbox_of(d: str):
     return pen.bounds   # xmin, ymin, xmax, ymax
 
 
-def svg(w, h, body, title="Plinth"):
+def svg(w, h, body, title="plinth"):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" role="img">'
             f'<title>{title}</title>{body}</svg>\n')
 
@@ -99,7 +101,7 @@ def wave_el(d, sw, color):
             f'stroke-linecap="round" stroke-linejoin="round"/>')
 
 
-def build(font: str, out: str):
+def build(font: str, out: str, splash: str | None = None):
     from fontTools.ttLib import TTFont
     os.makedirs(out, exist_ok=True)
     text_d, adv, upm, asc, desc = text_outline(font, "plinth")
@@ -158,9 +160,40 @@ def build(font: str, out: str):
     # avatar for the GitHub organisation
     files["avatar.svg"] = square(512, 330, 330 / ww * sw * 1.15, bg=AVATAR_BG, ink=INK_DARK)
 
+    # GitHub: social preview images (1280 × 640) with a line of text under the logo
+    def social(subtitle):
+        sw_, sh_ = 1280, 640
+        k = 560 / W                                      # logo 560 px wide
+        sub_d, sub_adv, *_ = text_outline(font, subtitle)
+        sk = 34 / upm                                    # subtitle 34 px
+        lx, ly = (sw_ - W * k) / 2, 250 - H * k / 2
+        sx, sy = (sw_ - sub_adv * sk) / 2, 420
+        return svg(sw_, sw_ // 2,
+                   f'<rect width="{sw_}" height="{sh_}" fill="{AVATAR_BG}"/>'
+                   f'<g transform="translate({lx:.1f} {ly:.1f}) scale({k:.5f})"><g {shift}>'
+                   f'{wave_el(wd, sw, INK_DARK)}<path d="{td}" fill="{INK_DARK}"/></g></g>'
+                   f'<g transform="translate({sx:.1f} {sy:.1f}) scale({sk:.5f})"><path d="{sub_d}" fill="#8e8e93"/></g>')
+    files["social-plinth.svg"] = social("A record stand that listens")
+    files["social-plinth-hardware.svg"] = social("Enclosure, print files and build guide")
+    files["social-plinth-plugins.svg"] = social("Plugin catalog")
+
     for name, content in files.items():
         with open(os.path.join(out, name), "w") as f:
             f.write(content)
+
+    if splash:
+        # For the boot splash (system/make_splash.py): the text alone, and where the wave goes, in the same units
+        import json
+        os.makedirs(splash, exist_ok=True)
+        with open(os.path.join(splash, "wordmark.svg"), "w") as f:
+            f.write(svg(W, H, f'<g {shift}><path d="{td}" fill="{INK_DARK}"/></g>'))
+        dx, dy = m - x0, m - y0
+        geo = {"size": [round(W, 1), round(H, 1)], "ink": INK_DARK,
+               "wave": {"x0": round(sw / 2 + dx, 1), "y_mid": round(-xh / 2 + dy, 1), "width": round(ww, 1),
+                        "half_height": round(ww / WAVE_ASPECT / 2 / _PEAK, 2), "stroke": round(sw, 1),
+                        "envelope": [0.3, 0.7, 4]}}
+        with open(os.path.join(splash, "logo.json"), "w") as f:
+            json.dump(geo, f, indent=1)
 
     try:
         import resvg_py
@@ -169,7 +202,10 @@ def build(font: str, out: str):
         return
     renders = {"logo-light.png": ("logo-light.svg", 1200), "logo-dark.png": ("logo-dark.svg", 1200),
                "avatar.png": ("avatar.svg", 512), "favicon-32.png": ("favicon.svg", 32),
-               "favicon-180.png": ("favicon.svg", 180)}
+               "avatar-1024.png": ("avatar.svg", 1024), "favicon-180.png": ("favicon.svg", 180),
+               "social-plinth.png": ("social-plinth.svg", 1280),
+               "social-plinth-hardware.png": ("social-plinth-hardware.svg", 1280),
+               "social-plinth-plugins.png": ("social-plinth-plugins.svg", 1280)}
     for png, (src, width) in renders.items():
         data = resvg_py.svg_to_bytes(svg_path=os.path.join(out, src), width=width)
         with open(os.path.join(out, png), "wb") as f:
@@ -181,5 +217,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--font", required=True, help="Outfit Medium (static instance at wght=500)")
     ap.add_argument("--out", default="docs/assets/logo")
+    ap.add_argument("--splash", default="system/plymouth", help="where the boot splash gets wordmark.svg + logo.json")
     a = ap.parse_args()
-    build(a.font, a.out)
+    build(a.font, a.out, a.splash)

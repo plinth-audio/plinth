@@ -1,6 +1,6 @@
 [Plymouth Theme]
-Name=Plinth
-Description=Calm startup, restart and shutdown screen of Plinth
+Name=plinth
+Description=Calm startup, restart and shutdown screen of plinth
 ModuleName=script
 
 [script]

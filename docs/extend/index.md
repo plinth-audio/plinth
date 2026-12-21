@@ -1,6 +1,6 @@
-# Extend Plinth
+# Extend plinth
 
-Plinth is built to be extended without changing its code.
+plinth is built to be extended without changing its code.
 
 <div class="grid cards" markdown>
 
@@ -24,7 +24,7 @@ Plinth is built to be extended without changing its code.
 
 - **[How it works](architecture.md)**
 
-    An overview of the software, for changes to Plinth itself.
+    An overview of the software, for changes to plinth itself.
 
 </div>
 
@@ -41,5 +41,5 @@ Plinth is built to be extended without changing its code.
 
 4. When you like it, [package it as a plugin](plugins.md) and upload it to your stand under **Plugins**.
 
-The code is written in Python 3.11 with pygame-ce and numpy. Plinth is free for noncommercial use – see the
+The code is written in Python 3.11 with pygame-ce and numpy. plinth is free for noncommercial use – see the
 [license](https://github.com/plinth-audio/plinth/blob/main/LICENSE.md).

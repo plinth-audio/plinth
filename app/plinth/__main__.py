@@ -175,7 +175,7 @@ def main():
         except Exception:
             pass
     pygame.init()
-    pygame.display.set_caption("Plinth")
+    pygame.display.set_caption("plinth")
     canvas = solid((WIDTH, HEIGHT))
     output = Output((WIDTH, HEIGHT), args.rotate, args.fullscreen, args.scale)
     if args.fullscreen:

@@ -131,7 +131,7 @@ watch(() => settings.value?.globals.language as string | undefined, (l) => {
   </p>
   <main v-else-if="gate === 'app'" class="page">
     <header class="head">
-      <h1><span class="logo" role="img" aria-label="Plinth" /></h1>
+      <h1><span class="logo" role="img" aria-label="plinth" /></h1>
       <span class="conn" :class="{ on: connected }">
         <span class="dot" />{{ connected ? tr('Connected') : tr('Connecting …') }}
       </span>

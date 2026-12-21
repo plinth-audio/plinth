@@ -1,6 +1,6 @@
 # Template – setup.sh replaces @USER@ and @HOME@ and installs it to /etc/systemd/system/
 [Unit]
-Description=Plinth: power button and microphone switch
+Description=plinth: power button and microphone switch
 
 [Service]
 User=@USER@

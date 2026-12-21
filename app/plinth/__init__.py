@@ -1,4 +1,4 @@
-"""Plinth – display app for the record stand."""
+"""plinth – display app for the record stand."""
 import importlib
 import importlib.abc
 import importlib.util

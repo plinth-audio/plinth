@@ -1,6 +1,6 @@
 # Build your own
 
-Plinth is built from a 3D-printed enclosure and ready-made parts. **No soldering** – everything is plugged
+plinth is built from a 3D-printed enclosure and ready-made parts. **No soldering** – everything is plugged
 together.
 
 !!! info "Print files and drawings"

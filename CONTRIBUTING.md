@@ -10,7 +10,7 @@ Thanks for helping! Bug reports, ideas, documentation fixes and code are all wel
 
 ## Contributor agreement
 
-Plinth is free for noncommercial use, and the author grants commercial licenses on request. To keep that possible,
+plinth is free for noncommercial use, and the author grants commercial licenses on request. To keep that possible,
 every contribution must be licensable under the same terms. By opening a pull request you agree that:
 
 - you wrote the contribution yourself, or have the right to submit it;
@@ -23,6 +23,6 @@ You keep the copyright to your contribution. A bot will ask you to confirm this 
 ## Plugins
 
 You do not need to change this repository to add a visualization or a recognition service: write a plugin
-instead. See the documentation on extending Plinth, and submit it to the
+instead. See the documentation on extending plinth, and submit it to the
 [plugin catalog](https://github.com/plinth-audio/plinth-plugins). Plugins you publish yourself can use any license
 you like.

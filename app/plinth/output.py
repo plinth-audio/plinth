@@ -54,10 +54,10 @@ class Output:
         from pygame._sdl2.video import Renderer, Texture, Window
         if fullscreen:
             disp = pygame.display.get_desktop_sizes()[0]
-            self.win = Window("Plinth", size=disp, fullscreen_desktop=True)
+            self.win = Window("plinth", size=disp, fullscreen_desktop=True)
         else:
             disp = (round(out_w * scale), round(out_h * scale))
-            self.win = Window("Plinth", size=disp)
+            self.win = Window("plinth", size=disp)
         if fullscreen:
             pygame.mouse.set_visible(False)  # otherwise KMSDRM briefly shows a mouse pointer in the corner
         self.ren = Renderer(self.win, accelerated=1, vsync=False)

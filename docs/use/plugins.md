@@ -6,7 +6,7 @@ Plugins add new widgets or recognition services to your stand.
 
 The easiest way: under **Plugins → Catalog** you find reviewed plugins. **Install** is all it takes.
 
-- **Official** means: from the Plinth project itself.
+- **Official** means: from the plinth project itself.
 - **Community** means: built by others and reviewed before it was added to the catalog. The stand asks once
   before installing.
 

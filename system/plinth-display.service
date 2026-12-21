@@ -1,6 +1,6 @@
 # Template – setup.sh replaces @USER@ and @HOME@ and installs it to /etc/systemd/system/
 [Unit]
-Description=Plinth: display and web interface
+Description=plinth: display and web interface
 After=sound.target systemd-user-sessions.service plymouth-start.service
 Conflicts=getty@tty1.service
 

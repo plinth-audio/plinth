@@ -1,5 +1,5 @@
-# Black. At startup only five narrow level bars in the middle that breathe like quiet music (loading animation),
-# until the app takes over. On restart/shutdown a calm text. No logos, no messages.
+# Black. At startup the plinth logo in the middle, its wave moving gently (loading animation), until the app
+# takes over. On restart/shutdown a calm text. No other logos, no messages.
 Window.SetBackgroundTopColor(0, 0, 0);
 Window.SetBackgroundBottomColor(0, 0, 0);
 
@@ -18,28 +18,24 @@ if (!boot) {
   sprite.SetY(cy - image.GetHeight() / 2);
 }
 
-# Bars: ready-made images in LEVELS heights (make_splash.py), centered around cy
-N = 5;
-LEVELS = 25;
-GAP = 10;
-for (k = 0; k < LEVELS; k++) {
-  if (k < 10) name = "bar0" + k + ".png"; else name = "bar" + k + ".png";
-  levels[k] = Image(name);
+# Logo: the text as one image, the wave in FRAMES ready-made phases (make_splash.py), same top-left corner
+FRAMES = 40;
+TICKS = 3;                                   # refresh runs at ~50 Hz → one wave cycle in about 2.4 s
+for (k = 0; k < FRAMES; k++) {
+  if (k < 10) name = "wave0" + k + ".png"; else name = "wave" + k + ".png";
+  waves[k] = Image(name);
 }
-bw = levels[0].GetWidth();
-x0 = cx - (N * bw + (N - 1) * GAP) / 2;
-for (i = 0; i < N; i++) {
-  bars[i] = Sprite(levels[0]);
-  bars[i].SetX(x0 + i * (bw + GAP));
-  bars[i].SetY(cy - levels[0].GetHeight() / 2);
-  bars[i].SetOpacity(0);
+text_img = Image("logo-text.png");
+lx = cx - text_img.GetWidth() / 2;
+ly = cy - text_img.GetHeight() / 2;
+if (boot) {
+  text = Sprite(text_img);
+  text.SetPosition(lx, ly, 1);
+  text.SetOpacity(0);
+  wave = Sprite(waves[0]);
+  wave.SetPosition(lx, ly, 2);
+  wave.SetOpacity(0);
 }
-# each bar has its own speed/phase, the middle one a little higher: feels like a soft level, not like a beat
-f1[0] = 0.071; f2[0] = 0.113; p[0] = 0.0; w[0] = 0.55;
-f1[1] = 0.083; f2[1] = 0.131; p[1] = 1.7; w[1] = 0.80;
-f1[2] = 0.067; f2[2] = 0.149; p[2] = 3.1; w[2] = 1.00;
-f1[3] = 0.079; f2[3] = 0.127; p[3] = 4.6; w[3] = 0.80;
-f1[4] = 0.073; f2[4] = 0.109; p[4] = 2.4; w[4] = 0.55;
 
 fade = 0;
 t = 0;
@@ -47,17 +43,9 @@ fun refresh() {
   if (!boot) return;
   t = t + 1;
   if (fade < 1) fade = fade + 0.02;          # fade in over about 1 s
-  for (i = 0; i < N; i++) {
-    v = 0.5 + 0.3 * Math.Sin(t * f1[i] + p[i]) + 0.2 * Math.Sin(t * f2[i] + p[i] * 2.3);
-    v = v * w[i];
-    if (v < 0) v = 0;
-    if (v > 1) v = 1;
-    k = Math.Int(v * (LEVELS - 1) + 0.5);
-    img = levels[k];
-    bars[i].SetImage(img);
-    bars[i].SetY(cy - img.GetHeight() / 2);
-    bars[i].SetOpacity(fade * (0.45 + 0.55 * v));
-  }
+  wave.SetImage(waves[Math.Int(t / TICKS) % FRAMES]);
+  text.SetOpacity(fade);
+  wave.SetOpacity(fade);
 }
 Plymouth.SetRefreshFunction(refresh);
 

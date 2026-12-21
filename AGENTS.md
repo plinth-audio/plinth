@@ -1,9 +1,9 @@
-# AGENTS.md – Plinth software
+# AGENTS.md – plinth software
 
 Notes for AI coding agents (and humans) working in this repository. Read [README.md](README.md) first.
 
 ## What this is
-Software for **Plinth**, a 3D-printed record stand with an 8.8″ bar display (1920 × 480) that reacts to music.
+Software for **plinth**, a 3D-printed record stand with an 8.8″ bar display (1920 × 480) that reacts to music.
 It runs on a **Raspberry Pi Zero 2 W** (Raspberry Pi OS Lite 64-bit, Debian 13). The Pi is slow: every frame counts.
 
 | Folder | Content |

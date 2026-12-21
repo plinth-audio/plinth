@@ -1,4 +1,4 @@
-# Plinth { .visually-hidden }
+# plinth { .visually-hidden }
 
 ![plinth](assets/logo/logo-light.svg#only-light){ width="300" } ![plinth](assets/logo/logo-dark.svg#only-dark){ width="300" }
 
@@ -8,7 +8,7 @@ Lean an album cover against the clear acrylic panel. The 8.8″ bar display in t
 in the room: a spectrum, a waveform, VU meters, a glowing line – and calm clocks when it is quiet. If you like, it
 also recognizes the song and shows the title, the artist and the cover.
 
-Plinth is a do-it-yourself project. You print the enclosure on a 3D printer, put in a few ready-made parts
+plinth is a do-it-yourself project. You print the enclosure on a 3D printer, put in a few ready-made parts
 (no soldering) and set it up from your browser.
 
 <div class="grid cards" markdown>
@@ -42,10 +42,10 @@ Plinth is a do-it-yourself project. You print the enclosure on a 3D printer, put
 
 ## License
 
-Plinth is free for **personal and other noncommercial use**: use it, change it, extend it, share it.
+plinth is free for **personal and other noncommercial use**: use it, change it, extend it, share it.
 Commercial use – selling stands, kits or the software, or using it in a business – needs permission.
 
 - Software: [PolyForm Noncommercial 1.0.0](https://github.com/plinth-audio/plinth/blob/main/LICENSE.md)
 - Enclosure and documentation: CC BY-NC-SA 4.0
 
-Plinth is *source-available*, not "open source" in the OSI sense, because commercial use is not included.
+plinth is *source-available*, not "open source" in the OSI sense, because commercial use is not included.

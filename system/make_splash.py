@@ -3,7 +3,7 @@
 
 Runs with the app's Python environment (pygame, font from plinth.fonts). The images are landscape
 and transparent; Plymouth rotates them to match the panel (video=…:panel_orientation in cmdline.txt).
-  bar00–24.png  loading animation at startup (no text)
+  logo-text.png, wave00–39.png  logo at startup, the wave animated (from plymouth/logo.json + wordmark.svg)
   reboot-<lang>.png  on restart     off-<lang>.png  on shutdown   (one per language of the stand)
   reboot.png, off.png  English copies; the root helper (splash-language) replaces them with the stand's language
 The app shows the same text on shutdown/restart (__main__.py, draw_overlay) → seamless transition.
@@ -43,12 +43,34 @@ for lang in i18n.LANGUAGES:
         render(f"reboot{suffix}.png", [(t("Restarting …"), 44, 170, "Light")])
         render(f"off{suffix}.png", [(t("Switched off"), 44, 90, "Light"),
                                     (t("Press the button on the right to switch on"), 24, 55, "Regular")])
-# Loading animation at startup: five narrow level bars that breathe like quiet music. The bars as ready-made
-# images in LEVELS heights (rounded ends stay round), the Plymouth script picks the height per frame.
-BAR_W, BAR_MIN, BAR_MAX, LEVELS = 8, 8, 56, 25
-for k in range(LEVELS):
-    h = round(BAR_MIN + (BAR_MAX - BAR_MIN) * k / (LEVELS - 1))
-    big = pygame.Surface((BAR_W * 4, h * 4), pygame.SRCALPHA)
-    pygame.draw.rect(big, (205, 205, 205, 255), big.get_rect(), border_radius=BAR_W * 2)
-    pygame.image.save(pygame.transform.smoothscale(big, (BAR_W, h)), os.path.join(out, f"bar{k:02d}.png"))
+# Startup: the logo, its wave moving gently through the swell (loading animation).
+# logo.json / wordmark.svg come from tools/make_logo.py; the wave is drawn here in FRAMES phases.
+import json  # noqa: E402
+import math  # noqa: E402
+
+here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plymouth")
+geo = json.load(open(os.path.join(here, "logo.json")))
+LOGO_W, FRAMES, SS = 640, 40, 4                 # width on the display, animation frames, supersampling
+k = LOGO_W / geo["size"][0]
+logo_h = round(geo["size"][1] * k)
+text = pygame.image.load_sized_svg(os.path.join(here, "wordmark.svg"), (LOGO_W, logo_h))
+pygame.image.save(text, os.path.join(out, "logo-text.png"))
+
+wv = geo["wave"]
+e0, e1, ep = wv["envelope"]
+ink = pygame.Color(geo["ink"])
+r = wv["stroke"] / 2 * k * SS
+frame_w = math.ceil((wv["x0"] + wv["width"] + wv["stroke"]) * k)      # from the logo's left edge to the wave's end
+n = int(wv["width"] * k * SS / 0.5)                                    # a dot every half pixel (supersampled)
+for f in range(FRAMES):
+    phase = 2 * math.pi * f / FRAMES
+    big = pygame.Surface((frame_w * SS, logo_h * SS), pygame.SRCALPHA)
+    for i in range(n + 1):
+        t = i / n
+        env = e0 + e1 * math.sin(math.pi * t) ** ep
+        y = -math.sin(4 * math.pi * t - phase) * env                      # phase 0 = the wave of the logo
+        x = (wv["x0"] + wv["width"] * t) * k * SS
+        yy = (wv["y_mid"] + wv["half_height"] * y) * k * SS
+        pygame.draw.circle(big, ink, (x, yy), r)
+    pygame.image.save(pygame.transform.smoothscale(big, (frame_w, logo_h)), os.path.join(out, f"wave{f:02d}.png"))
 print(f"Splash images in {out}")

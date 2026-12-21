@@ -1,4 +1,4 @@
-// Web interface of Plinth.
+// Web interface of plinth.
 // Built statically (pnpm generate → .output/public) and served by the Python backend on the Pi.
 // Development: start the display app (python -m plinth, API on :8080), then `pnpm dev` → http://localhost:3000
 export default defineNuxtConfig({
@@ -9,7 +9,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'en' },
-      title: 'Plinth',
+      title: 'plinth',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'color-scheme', content: 'light dark' },

@@ -40,7 +40,7 @@ A dot next to an area means something is waiting for you there, for example an u
 
 ## Language
 
-Plinth speaks English and German. Choose the language under **System → Language**. It applies to the web
+plinth speaks English and German. Choose the language under **System → Language**. It applies to the web
 interface and to the display (dates, the word clock and so on).
 
 ## Sound

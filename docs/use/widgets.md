@@ -1,6 +1,6 @@
 # Widgets
 
-All widgets that come with Plinth. In the editor they are grouped into **Sound**, **Song** and **Other**.
+All widgets that come with plinth. In the editor they are grouped into **Sound**, **Song** and **Other**.
 Plugins can add more.
 
 ## Sound

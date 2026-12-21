@@ -1,5 +1,5 @@
 #!/bin/bash
-# Set up Plinth – run on the Pi as a normal user (asks for the sudo password once):
+# Set up plinth – run on the Pi as a normal user (asks for the sudo password once):
 #
 #   bash ~/plinth-src/setup.sh            everything: packages, app, services, silent boot, audio
 #   bash ~/plinth-src/setup.sh --quick    only reinstall and restart the app (development)
@@ -50,7 +50,7 @@ elif [ -f "$SRC/web/.output/public/index.html" ]; then WEB="$SRC/web/.output/pub
 else die "Web interface not built. On your computer: cd web && pnpm generate (deploy.sh does this for you)."
 fi
 
-say "Plinth $VERSION for user $NP_USER"
+say "plinth $VERSION for user $NP_USER"
 sudo -n true 2>/dev/null || sudo -v || die "sudo is required"   # -v asks even with NOPASSWD (verifypw)
 ARCH=$(uname -m)
 MODEL=$(tr -d '\0' < /proc/device-tree/model 2>/dev/null || echo "unknown")
@@ -229,6 +229,7 @@ info "config.txt: disable_splash=1, avoid_warnings=1"
 
 THEME=/usr/share/plymouth/themes/plinth
 sudo install -d "$THEME"
+sudo rm -f "$THEME"/*.png   # images of older splash versions (e.g. the level bars)
 SPLASH_TMP=$(mktemp -d)
 "$VENV/bin/python" "$TARGET/system/make_splash.py" "$SPLASH_TMP" >/dev/null 2>&1 || die "Splash images not created"
 sudo install -m 0644 "$SPLASH_TMP"/*.png "$TARGET/system/plymouth/plinth.plymouth" \
@@ -248,7 +249,7 @@ printf '[Service]\nType=simple\nRemainAfterExit=no\nExecStart=\nExecStart=-/bin/
   | sudo tee /etc/systemd/system/plymouth-quit.service.d/plinth.conf >/dev/null
 printf '[Service]\nExecStart=\nExecStart=/bin/true\n' | sudo tee /etc/systemd/system/plymouth-quit-wait.service.d/plinth.conf >/dev/null
 [ "$TEST" = 0 ] && sudo systemctl daemon-reload
-info "Plinth splash active (rotation $ORIENT), runs until the app starts"
+info "plinth splash active (rotation $ORIENT), runs until the app starts"
 
 # ---------------------------------------------------------------- audio
 say "Sound card"
