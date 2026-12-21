@@ -280,7 +280,7 @@ def main():
         print("System: restart/shut down/name are only simulated (helper missing)")
     from .control import Control
     from .wifi import WifiManager
-    from .wifi_screen import WIFI_HINT_SECONDS, WifiScreen
+    from .wifi_screen import POWER_HINT_SECONDS, WIFI_HINT_SECONDS, WifiScreen
     wifi = WifiManager(os.path.dirname(os.path.abspath(args.config)))
     wifi.start()
     if wifi.simulated:
@@ -290,10 +290,11 @@ def main():
     def press_next():                 # short button press: next in the list, ends the idle view
         store.next_view()
     # both dots held (button service): first a note "keep holding", 3 s later the Wi-Fi setup
-    wifi_hint = {"at": None}
+    wifi_hint = {"at": None, "kind": "wifi"}       # note "keep holding" from the button service
+    hint_seconds = {"wifi": WIFI_HINT_SECONDS, "power": POWER_HINT_SECONDS}
 
-    def hint_on():
-        wifi_hint["at"] = time.monotonic()
+    def hint_on(kind: str):
+        wifi_hint.update(at=time.monotonic(), kind=kind)
 
     def hint_off():
         wifi_hint["at"] = None
@@ -301,8 +302,13 @@ def main():
     def wifi_setup():
         hint_off()
         wifi.start_setup()
-    Control({"next": press_next, "poweroff": system.poweroff, "reboot": system.reboot,
-             "wifi-setup": wifi_setup, "wifi-hint": hint_on, "wifi-hint-off": hint_off}).start()
+
+    def poweroff():
+        hint_off()
+        system.poweroff()
+    Control({"next": press_next, "poweroff": poweroff, "reboot": system.reboot,
+             "wifi-setup": wifi_setup, "wifi-hint": lambda: hint_on("wifi"), "wifi-hint-off": hint_off,
+             "power-hint": lambda: hint_on("power"), "power-hint-off": hint_off}).start()
     print(f"Version {updater.version}" + ("" if updater.installed else " (development folder, no updates)"))
 
     def meta() -> dict:
@@ -532,10 +538,11 @@ def main():
         if wifi.screen and not in_editor:       # Wi-Fi setup: what to do next instead of the views
             out = wifi_screen.draw(wifi, i18n.language())
         hint_at = wifi_hint["at"]
-        if hint_at is not None and now - hint_at > WIFI_HINT_SECONDS + 2:
+        hint_len = hint_seconds[wifi_hint["kind"]]
+        if hint_at is not None and now - hint_at > hint_len + 2:
             wifi_hint["at"] = hint_at = None        # button service gone quiet: don't keep the note
         if hint_at is not None:
-            out = wifi_screen.hint(min(1.0, (now - hint_at) / WIFI_HINT_SECONDS), i18n.language())
+            out = wifi_screen.hint(min(1.0, (now - hint_at) / hint_len), i18n.language(), wifi_hint["kind"])
         upd_now = upd.job_screen(updater.job, (updater.available or {}).get("version"))
         if upd_now is None and upd_result is not None:
             if upd_result["until"] is None:

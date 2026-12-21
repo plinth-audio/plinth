@@ -6,14 +6,14 @@ The stand has a small round button on each side.
 
 | Button | What it does |
 |---|---|
-| **Right** | Stand off: press to switch it on. Stand on: **press briefly** to show the next view, **hold for 2 seconds** to switch it off. |
+| **Right** | Stand off: press to switch it on. Stand on: **press briefly** to show the next view, **hold it** to switch it off: after 2 seconds the display asks "Shut down?", keep holding for 2 more seconds. Let go before that and nothing happens. |
 | **Left** | Microphone on or off. Each press switches. The stand remembers the setting, also after a restart. |
 | **Both** | **Hold both** to set up the Wi-Fi again. After 3 seconds the display asks you to keep holding; 3 seconds later the stand opens its setup Wi-Fi. Let go in between to cancel. See [Wi-Fi](wifi.md). |
 
 When the microphone is off, the stand hears nothing and shows a calm view, usually a clock.
 
 !!! tip "Switching off"
-    Hold the right button for 2 seconds and wait until the display is dark before you pull the plug.
+    Hold the right button for about 4 seconds and wait until the display is dark before you pull the plug.
 
 ## Open the settings
 

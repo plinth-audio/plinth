@@ -669,5 +669,7 @@
  "The stand went back to version {version}. Nothing was lost.": "Der Ständer ist zurück auf Version {version}. Es ist nichts verloren gegangen.",
  "Please leave the stand plugged in.": "Bitte den Ständer nicht ausstecken.",
  "Downloading … {percent} %": "Lädt herunter … {percent} %",
- "Downloading …": "Lädt herunter …"
+ "Downloading …": "Lädt herunter …",
+ "Shut down?": "Ausschalten?",
+ "Keep holding the button. Let go to cancel.": "Knopf weiter halten. Loslassen bricht ab."
 }

@@ -21,7 +21,7 @@ other devices.
 
 ## Forgot your password?
 
-1. Switch the stand off: hold the right button for 2 seconds and wait until the display is dark.
+1. Switch the stand off: hold the right button for about 4 seconds and wait until the display is dark.
 2. Take out the SD card and put it into a computer.
 3. On the card (it is called "bootfs"), create an empty file named `plinth-reset`.
 4. Put the card back and switch the stand on.

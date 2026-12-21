@@ -25,6 +25,23 @@ async function doCheck() {
   await check()
 }
 
+// release notes (GitHub Markdown): plain text with clickable links and **bold**, no HTML from outside
+type NotePart = { text: string, href?: string, bold?: boolean }
+function noteParts(md: string): NotePart[] {
+  const parts: NotePart[] = []
+  const rx = /\[([^\]]+)\]\((https:\/\/[^\s)]+)\)|(https:\/\/[^\s)<>]+)|\*\*([^*]+)\*\*/g
+  let pos = 0
+  for (const m of md.matchAll(rx)) {
+    if (m.index! > pos) parts.push({ text: md.slice(pos, m.index) })
+    if (m[1]) parts.push({ text: m[1], href: m[2] })
+    else if (m[3]) parts.push({ text: m[3], href: m[3] })
+    else parts.push({ text: m[4]!, bold: true })
+    pos = m.index! + m[0].length
+  }
+  if (pos < md.length) parts.push({ text: md.slice(pos) })
+  return parts
+}
+
 const size = (b: number) => b ? `${(b / 1e6).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB` : ''
 const date = (s: string | null) => s ? new Date(s).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 
@@ -94,7 +111,7 @@ const stepText = computed(() => {
         <span class="help">{{ [date(avail.published), size(avail.size)].filter(Boolean).join(' · ') }}</span>
         <details v-if="avail.notes" class="notes">
           <summary>{{ tr('What’s new?') }}</summary>
-          <p>{{ avail.notes }}</p>
+          <p><template v-for="(part, i) in noteParts(avail.notes)" :key="i"><a v-if="part.href" :href="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a><strong v-else-if="part.bold">{{ part.text }}</strong><template v-else>{{ part.text }}</template></template></p>
         </details>
         <span v-if="avail.failed_before" class="help warn">{{ tr('This version did not start on the last attempt.') }}</span>
         <span class="help">{{ tr('The display restarts briefly. If something does not work, the stand goes back to version {v} by itself.', { v: info.version }) }}</span>
@@ -161,6 +178,7 @@ const stepText = computed(() => {
   background: color-mix(in srgb, var(--accent) 18%, var(--card)); color: var(--accent);
 }
 .notes summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+.notes a { color: var(--accent); overflow-wrap: anywhere; }
 .notes p { white-space: pre-wrap; font-size: 14px; margin: 6px 0 0; max-height: 240px; overflow: auto; }
 .bar { height: 6px; border-radius: 3px; background: var(--fill); margin-top: 8px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }

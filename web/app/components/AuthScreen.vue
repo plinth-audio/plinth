@@ -68,7 +68,7 @@ async function submit() {
       <details v-if="mode === 'login'" class="forgot">
         <summary>{{ tr('Forgot your password?') }}</summary>
         <ol>
-          <li>{{ tr('Switch the stand off with the button (hold for 2 seconds) and wait until the display is dark.') }}</li>
+          <li>{{ tr('Switch the stand off with the button (hold for about 4 seconds) and wait until the display is dark.') }}</li>
           <li>{{ tr('Take out the SD card and put it into a computer.') }}</li>
           <li>{{ tr('On the card ("bootfs") create an empty file named') }} <code>plinth-reset</code>.</li>
           <li>{{ tr('Put the card back and switch the stand on. This page then asks for a new password.') }}</li>

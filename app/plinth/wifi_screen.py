@@ -15,6 +15,12 @@ DIM = (142, 142, 147)
 BAD = (232, 163, 155)
 QR_SIZE = 300
 WIFI_HINT_SECONDS = 3.0      # both dots: COMBO_PRESS − COMBO_HINT in system/button.py
+POWER_HINT_SECONDS = 2.0     # power dot: LONG_PRESS − LONG_HINT in system/button.py
+
+HINTS = {    # kind → title, text
+    "wifi": ("Set up Wi-Fi again?", "Keep holding both buttons. Let go to cancel."),
+    "power": ("Shut down?", "Keep holding the button. Let go to cancel."),
+}
 
 ERRORS = {
     "wrong-password": "The password for “{ssid}” is not right. Try again:",
@@ -62,16 +68,17 @@ class WifiScreen:
             self._surf = self._render(wifi)
         return self._surf
 
-    def hint(self, progress: float, lang: str) -> pygame.Surface:
-        """Both dots held: ask to keep holding, the bar fills until the Wi-Fi setup starts."""
+    def hint(self, progress: float, lang: str, kind: str = "wifi") -> pygame.Surface:
+        """A dot held (kind "power") or both (kind "wifi"): ask to keep holding, the bar fills until it happens."""
         w, h = self.size
-        key = (lang,)
+        key = (lang, kind)
         if getattr(self, "_hint_key", None) != key:
             self._hint_key = key
             base = pygame.Surface(self.size)
             base.fill((0, 0, 0))
-            for font, s, color, y in ((fonts.font(58, "Medium"), tr("Set up Wi-Fi again?"), INK, 150),
-                                      (fonts.font(32), tr("Keep holding both buttons. Let go to cancel."), SOFT, 228)):
+            title, text = HINTS[kind]
+            for font, s, color, y in ((fonts.font(58, "Medium"), tr(title), INK, 150),
+                                      (fonts.font(32), tr(text), SOFT, 228)):
                 img = font.render(s, True, color)
                 base.blit(img, img.get_rect(center=(w // 2, y)))
             self._hint_base = base

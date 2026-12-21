@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Button service (plinth-button.service): power dot on the right and microphone switch on the left.
 
-  Power dot    GPIO 3  (pin 5, against GND pin 6)   short = next view, hold 2 s = shut down.
+  Power dot    GPIO 3  (pin 5, against GND pin 6)   short = next view. Hold: after 2 s the display asks
+               "Shut down?", after 2 s more the stand shuts down; letting go in between cancels.
                Switching on from the off state is done by the Pi itself (GPIO 3 wakes it up).
   Microphone   GPIO 17 (pin 11, against GND pin 9), two kinds, the service detects which one:
     - Slide switch (enclosure V1): pin high = microphone on
@@ -36,7 +37,8 @@ RUN_DIR = os.environ.get("PLINTH_RUN", "/run/plinth")
 CONTROL = os.path.join(RUN_DIR, "control.sock")
 MIC_FILE = os.path.join(RUN_DIR, "mic")
 HELPER = "/usr/local/lib/plinth/helper"
-LONG_PRESS = 2.0
+LONG_HINT = 2.0                        # power dot: note on the display ("keep holding") …
+LONG_PRESS = 4.0                       # … then shut down
 COMBO_HINT = 3.0                       # both dots: note on the display ("keep holding") …
 COMBO_PRESS = 6.0                      # … then Wi-Fi setup
 MIN_PRESS = 0.03                       # shorter = bounce
@@ -64,7 +66,7 @@ def write_mic(on: bool):
 
 
 def poweroff():
-    log("Button held for 2 s → shutting down")
+    log(f"Button held for {LONG_PRESS:.0f} s → shutting down")
     if send("poweroff"):
         time.sleep(20)                 # the app shows its screen and shuts down; otherwise do it ourselves
     log("App does not respond → calling the helper directly")
@@ -74,11 +76,14 @@ def poweroff():
 class Logic:
     """Logic, separate from the hardware (testable)."""
 
-    def __init__(self, on_short, on_long, on_mic, now=time.monotonic, long_ok=lambda: True):
+    def __init__(self, on_short, on_long, on_mic, now=time.monotonic, long_ok=lambda: True,
+                 on_hint=lambda: None, on_cancel=lambda: None):
         self.on_short, self.on_long, self.on_mic, self.now = on_short, on_long, on_mic, now
+        self.on_hint, self.on_cancel = on_hint, on_cancel
         self.long_ok = long_ok          # False while the other dot is held too (combination, see Combo)
         self.pressed_at: float | None = None
-        self.long_fired = False
+        self.long_fired = False         # True: the release does nothing (note shown, shut down, combination)
+        self.hinting = False            # "Shut down?" is on the display
 
     def button(self, pressed: bool):
         t = self.now()
@@ -87,19 +92,31 @@ class Logic:
         elif not pressed and self.pressed_at is not None:
             held = t - self.pressed_at
             self.pressed_at = None
-            if not self.long_fired and held >= MIN_PRESS:
+            if self.hinting:
+                self.hinting = False
+                self.on_cancel()
+            elif not self.long_fired and held >= MIN_PRESS:
                 self.on_short()
 
     def tick(self):
         """Call regularly while pressed (detects a long hold without release)."""
-        if (self.pressed_at is not None and not self.long_fired and self.now() - self.pressed_at >= LONG_PRESS
-                and self.long_ok()):
-            self.long_fired = True
+        if self.pressed_at is None:
+            return
+        if self.hinting and not self.long_ok():       # the other dot joined in: the combination takes over
+            self.hinting = False
+            self.on_cancel()
+            return
+        held = self.now() - self.pressed_at
+        if not self.long_fired and held >= LONG_HINT and self.long_ok():
+            self.long_fired = self.hinting = True
+            self.on_hint()
+        elif self.hinting and held >= LONG_PRESS:
+            self.hinting = False
             self.on_long()
 
     def timeout(self) -> float | None:
         """How long we may wait for the next edge (None = any time)."""
-        return 0.1 if self.pressed_at is not None and not self.long_fired else None
+        return 0.1 if self.pressed_at is not None and (not self.long_fired or self.hinting) else None
 
 
 class MicInput:
@@ -288,8 +305,13 @@ def main():
         if not send("next"):
             log("App does not answer (no control socket)")
 
+    def power_hint(on: bool):
+        log("Button held → \"Shut down?\" on the display" if on else "Let go – shutting down cancelled")
+        send("power-hint" if on else "power-hint-off")
+
     combo: Combo | None = None
-    logic = Logic(short, poweroff, write_mic, long_ok=lambda: combo is None or not combo.both())
+    logic = Logic(short, poweroff, write_mic, long_ok=lambda: combo is None or not combo.both(),
+                  on_hint=lambda: power_hint(True), on_cancel=lambda: power_hint(False))
     cfg_path = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "plinth", "mic_input.json")
 
     def load_cfg() -> dict:
