@@ -12,6 +12,7 @@ the Pi), 1 fps between changes. The widget is opaque; background "None" = colour
 """
 from __future__ import annotations
 
+import functools
 import math
 import random
 import threading
@@ -31,6 +32,15 @@ from ..i18n import tr
 
 FADE_IN = 1.2                         # s cross-fade
 SPEEDS = {"slow": 20, "medium": 40, "fast": 80}   # pixels per second
+
+
+@functools.lru_cache(maxsize=16)
+def _caption_height(fs: int) -> int:
+    """Height of the two lines below a ticker cover as they are really drawn, so that descenders (g, y, p) fit."""
+    lines = [fonts.font(fs, w).render("Ag", True, (255, 255, 255)) for w in ("SemiBold", "Regular")]
+    return round(fs * 0.45) + sum(img.get_height() for img in lines)
+
+
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
           "November", "December"]
 
@@ -351,7 +361,7 @@ class DiscogsWidget(View):
         m = max(4, round(self.h * 0.06))
         text = self.setting("text") and self.h >= 160
         fs = max(10, round(self.h * 0.05))
-        text_h = round(fs * 2.7) if text else 0
+        text_h = _caption_height(fs) if text else 0
         size = min(480, self.h - 2 * m - text_h)
         gap = max(6, round(size * 0.08))
         return m, size, gap, text, fs
