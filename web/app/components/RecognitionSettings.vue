@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Music recognition" section: off until you deliberately choose a service. Services that send audio out of the
 // house need an explicit confirmation (with a note on what goes where).
-import type { RecognitionInfo, RecognitionService, SettingValue } from '~/types'
+import type { RecognitionInfo, RecognitionService, SettingValue, TitleSource } from '~/types'
 
 const { status } = useStand()
 const info = ref<RecognitionInfo | null>(null)
@@ -75,6 +75,58 @@ function setValue(key: string, value: SettingValue) {
   patch({ for: active.value!.id, settings: { [key]: value } })
 }
 
+// ---------- title source: a player in the network (e.g. Sonos) reports the title itself ----------
+const source = computed(() => info.value?.sources.find(s => s.id === info.value?.source) ?? null)
+const sourceChoices = computed(() => [
+  { id: 'off', name: tr('Off'), description: tr('Songs are only recognized by sound.') },
+  ...(info.value?.sources ?? []),
+])
+// text settings for which the source has suggestions (e.g. the rooms in the network) become a list
+const suggestions = ref<Record<string, { value: string, label: string }[]>>({})
+const searching = ref(false)
+async function loadSuggestions(s: TitleSource | null) {
+  suggestions.value = {}
+  if (!s) return
+  searching.value = true
+  for (const f of s.settings_schema.filter(f => f.type === 'text' && !f.secret)) {
+    try {
+      const list = await $fetch<{ value: string, label: string }[]>('/api/recognition/source/choices', { query: { for: s.id, key: f.key } })
+      if (source.value?.id !== s.id) return
+      suggestions.value = { ...suggestions.value, [f.key]: list }
+    }
+    catch {}         // nothing found: the text field stays; the status line says what is wrong
+  }
+  searching.value = false
+}
+watch(() => source.value?.id, () => loadSuggestions(source.value))
+// speaker found again (or plugin updated): fetch the list that was missing
+watch(() => live.value?.source_status?.state, (now, before) => {
+  if (now !== 'error' && before === 'error' && !searching.value && !Object.keys(suggestions.value).length) loadSuggestions(source.value)
+})
+function options(key: string) {
+  const list = suggestions.value[key] ?? []
+  const value = String(source.value?.settings[key] ?? '')
+  return list.some(o => o.value === value) ? list : [...list, { value, label: value }]
+}
+function setSourceValue(key: string, value: SettingValue) {
+  patch({ source_settings: { [key]: value } })
+}
+const sourceText = computed(() => {
+  const s = live.value?.source_status
+  if (!s || !source.value) return ''
+  const name = s.place || source.value.name
+  switch (s.state) {
+    case 'waiting': return tr('Connected. Nothing is playing right now.')
+    case 'playing': return tr('{name} is playing and reports the title.', { name })
+    case 'unknown': return info.value?.source_fallback && info.value.service !== 'off'
+      ? tr('{name} is playing, but does not know the title – recognizing by sound.', { name })
+      : tr('{name} is playing, but does not know the title.', { name })
+    case 'paused': return tr('{name} is paused.', { name })
+    case 'error': return s.message || tr('The source reports an error.')
+    default: return ''
+  }
+})
+
 async function now() {
   try {
     await $fetch('/api/recognition/now', { method: 'POST' })
@@ -84,6 +136,8 @@ async function now() {
 
 const stateText = computed(() => {
   const r = live.value
+  if (r?.source_status?.active) return tr('Resting – the title comes from {name}.', { name: source.value?.name ?? '' })
+  if (source.value && !info.value?.source_fallback) return tr('Resting – recognizing by sound is switched off above.')
   if (!r || !info.value || info.value.service === 'off') return ''
   switch (r.state) {
     case 'mic_off': return tr('The microphone is off – nothing is recognized.')
@@ -101,6 +155,72 @@ const stateText = computed(() => {
 <template>
   <section id="recognition" class="card">
     <template v-if="info">
+      <!-- title source: only there when a plugin brings one -->
+      <template v-if="info.sources.length || info.source_missing">
+        <h3 class="row sub">
+          {{ tr('Title from the speaker') }}
+        </h3>
+        <div role="radiogroup" :aria-label="tr('Title from the speaker')" class="group">
+          <button
+            v-for="s in sourceChoices"
+            :key="s.id"
+            type="button"
+            role="radio"
+            class="row svc"
+            :aria-checked="info.source === s.id"
+            @click="info.source !== s.id && patch({ source: s.id })"
+          >
+            <span class="radio" aria-hidden="true" />
+            <span class="label">
+              <span class="name">{{ s.name }}</span>
+              <span class="help">{{ s.description }}</span>
+            </span>
+          </button>
+        </div>
+        <p v-if="info.source_missing" class="row warn" role="alert">
+          {{ tr('The chosen title source is no longer installed or is switched off.') }}
+        </p>
+        <template v-if="source">
+          <template v-for="s in source.settings_schema" :key="s.key">
+            <div v-if="suggestions[s.key]?.length" class="row">
+              <label class="label" :for="`src-${s.key}`">
+                {{ s.label }}
+                <span v-if="s.help" class="help">{{ s.help }}</span>
+              </label>
+              <select :id="`src-${s.key}`" :value="source.settings[s.key]" @change="setSourceValue(s.key, ($event.target as HTMLSelectElement).value)">
+                <option v-for="o in options(s.key)" :key="o.value" :value="o.value">
+                  {{ o.label }}
+                </option>
+              </select>
+            </div>
+            <SettingField
+              v-else-if="!(searching && s.type === 'text')"
+              :setting="s"
+              :value="source.settings[s.key]"
+              :secret-set="source.secrets_set.includes(s.key)"
+              @change="setSourceValue(s.key, $event)"
+            />
+          </template>
+          <div class="row">
+            <div class="label">
+              {{ tr('Otherwise recognize by sound') }}
+              <span class="help">{{ tr('When the speaker does not know the title, for example with a record on the line-in. Uses your library and the service chosen below.') }}</span>
+            </div>
+            <AppSwitch
+              :label="tr('Otherwise recognize by sound')"
+              :model-value="info.source_fallback"
+              @update:model-value="patch({ source_fallback: $event })"
+            />
+          </div>
+          <p class="row status" :class="{ warn: live?.source_status?.state === 'error' }" role="status" aria-live="polite">
+            {{ sourceText }}
+          </p>
+        </template>
+        <h3 class="row sub">
+          {{ tr('Recognize by sound') }}
+        </h3>
+      </template>
+
       <div v-if="info.service === 'off' && !asking" class="row intro">
         <div class="label">
           <span>{{ tr('The stand can recognize which song is playing and show its title, artist and cover.') }}</span>
@@ -194,7 +314,7 @@ const stateText = computed(() => {
         </div>
         <div class="row" role="status" aria-live="polite">
           <span class="label" :class="{ warn: live?.state === 'error' }">{{ stateText }}</span>
-          <button type="button" class="btn" :disabled="live?.state === 'searching' || live?.state === 'mic_off'" @click="now()">
+          <button type="button" class="btn" :disabled="live?.source_status?.active || (!!source && !info.source_fallback) || live?.state === 'searching' || live?.state === 'mic_off'" @click="now()">
             {{ tr('Recognize now') }}
           </button>
         </div>
@@ -208,6 +328,8 @@ const stateText = computed(() => {
 </template>
 
 <style scoped>
+.sub { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.status { margin: 0; }
 .svc {
   width: 100%; gap: 14px; align-items: center; text-align: left; cursor: pointer;
   background: none; border: 0; font: inherit; color: inherit;

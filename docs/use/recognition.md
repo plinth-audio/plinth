@@ -26,6 +26,31 @@ conversation.
     ShazamIO is not an official Shazam product. It may stop working at some point. Everything else on the stand
     keeps working as usual.
 
+## Sonos: the speaker tells the title
+
+If you stream music on a Sonos speaker, it already knows what is playing. With the **Sonos** plugin the stand simply
+asks it: title, cover and progress appear right away. This needs no account and no recognition service, and it only
+uses your home network.
+
+1. Under **Plugins → Catalog**, tap **Install** next to "Sonos".
+2. Under **Music → Music recognition → Title from the speaker**, choose "Sonos".
+3. Choose the **Room**. "Automatic" takes the speaker that is playing something.
+
+| What is playing | Where the title comes from |
+|---|---|
+| Streaming, for example Spotify or Apple Music (AirPlay) | the speaker |
+| A record on the line-in, or TV sound | recognized by sound, as described above |
+| Radio | the speaker, if the station sends the title – otherwise recognized by sound |
+
+The visualizations still use the microphone. If it is muted, title and cover keep working while you stream.
+
+If you never want songs to be recognized by sound, switch off **Otherwise recognize by sound**.
+
+!!! note "No speaker found?"
+    The stand and the speaker must be in the same network (not in a guest network). Sonos can also switch this
+    access off: in the Sonos app, look for **UPnP** in the security settings. Sonos does not officially document
+    this access, so it may stop working at some point.
+
 ## When does it recognize a new song?
 
 - After the short pause between two songs, usually within about 5 seconds.

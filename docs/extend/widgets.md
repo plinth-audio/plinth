@@ -233,7 +233,7 @@ plugins and without `~/.config/plinth/views/`. The web interface then offers "St
 
 ## Versions
 
-`plinth.views.API_VERSION` (currently 2) goes up only when `View`, `ViewContext` or `Frame` change in an
+`plinth.views.API_VERSION` (currently 3) goes up only when `View`, `ViewContext` or `Frame` change in an
 incompatible way. New fields in `Frame` do not count. Older widgets keep working: attributes added later
 (`floating`, `showing`, `uses_palette`, `transparent`, `calm`, `frame.events`) simply do not exist on older
 stands – read them with `getattr(…)`.

@@ -450,5 +450,21 @@
  "With password": "Mit Passwort",
  "Your phone is disconnected from the stand now and goes back to your usual Wi-Fi.": "Dein Handy wird jetzt vom Ständer getrennt und kehrt in dein normales WLAN zurück.",
  "change": "ändern",
- "Name of the network": "Name des Netzes"
+ "Name of the network": "Name des Netzes",
+ "Title from the speaker": "Titel vom Lautsprecher",
+ "Songs are only recognized by sound.": "Lieder werden nur am Klang erkannt.",
+ "The chosen title source is no longer installed or is switched off.": "Die gewählte Titelquelle ist nicht mehr installiert oder ausgeschaltet.",
+ "Otherwise recognize by sound": "Sonst am Klang erkennen",
+ "When the speaker does not know the title, for example with a record on the line-in. Uses your library and the service chosen below.": "Wenn der Lautsprecher den Titel nicht kennt, zum Beispiel bei einer Schallplatte am Line-in. Nutzt deine Bibliothek und den unten gewählten Dienst.",
+ "Recognize by sound": "Am Klang erkennen",
+ "Connected. Nothing is playing right now.": "Verbunden. Gerade läuft nichts.",
+ "{name} is playing and reports the title.": "{name} spielt und meldet den Titel.",
+ "{name} is playing, but does not know the title – recognizing by sound.": "{name} spielt, kennt aber den Titel nicht – Erkennung am Klang.",
+ "{name} is playing, but does not know the title.": "{name} spielt, kennt aber den Titel nicht.",
+ "{name} is paused.": "{name} ist pausiert.",
+ "The source reports an error.": "Die Quelle meldet einen Fehler.",
+ "Resting – the title comes from {name}.": "Pausiert – der Titel kommt von {name}.",
+ "Resting – recognizing by sound is switched off above.": "Pausiert – die Erkennung am Klang ist oben ausgeschaltet.",
+ "Title source: {name}": "Titelquelle: {name}",
+ "Title source {names} can be chosen under \"Music recognition\".": "Titelquelle {names} ist unter „Musikerkennung“ wählbar."
 }

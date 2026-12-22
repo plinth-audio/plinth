@@ -194,6 +194,7 @@ export interface PluginInfo {
   enabled: boolean
   effects: { type: string, name: string }[]
   recognizers: { id: string, name: string }[]
+  sources?: { id: string, name: string }[]
   error: string
   deps: {
     state: 'none' | 'ok' | 'missing' | 'installing' | 'error'
@@ -230,6 +231,7 @@ export interface InstallResult {
   effects: { type: string, name: string }[]
   slow: { type: string, ms: number }[]
   recognizers: { id: string, name: string }[]
+  sources?: { id: string, name: string }[]
   packages: string[]
 }
 
@@ -253,6 +255,24 @@ export interface RecognitionStatus {
   last_try: number
   track: Track | null
   track_version: number
+  source_status?: SourceStatus
+}
+
+// title sources (app/plinth/tracksource.py): a player in the network reports the title itself
+export interface SourceStatus {
+  state: 'off' | 'waiting' | 'playing' | 'unknown' | 'paused' | 'error'
+  message: string
+  place: string
+  active: boolean
+}
+
+export interface TitleSource {
+  id: string
+  name: string
+  description: string
+  settings_schema: SettingSchema[]
+  settings: Record<string, SettingValue>
+  secrets_set: string[]
 }
 
 export interface RecognitionService {
@@ -270,6 +290,10 @@ export interface RecognitionService {
 }
 
 export interface RecognitionInfo extends RecognitionStatus {
+  source: string
+  source_missing: boolean
+  source_fallback: boolean
+  sources: TitleSource[]
   service: string
   service_missing: boolean
   interval: string
@@ -291,6 +315,7 @@ export interface CatalogEntry {
   size: number
   views: string[]
   recognizers: { name: string, sends_audio: boolean }[]
+  sources?: string[]
   requirements: string[]
   status: 'available' | 'installed' | 'update' | 'needs_update'
 }

@@ -85,6 +85,8 @@ Music recognition (recognition.py), all with login. Off until someone picks a se
                                        "services": [{id, name, description, privacy, sends_audio, settings_schema,
                                        settings (secrets empty), secrets_set}], "state", "message", "track"}
   PATCH  /api/recognition              {"service"?, "interval"?, "detect_changes"?, "settings"?: {...}, "for"?: id}
+         title sources (tracksource.py): {"source"?, "source_fallback"?, "source_settings"?: {...}}
+  GET    /api/recognition/source/choices   ?for=id&key=setting → [{value, label}] (e.g. rooms in the network)
   POST   /api/recognition/now          recognize now (if music is playing)
   GET    /api/recognition/cover        cover of the current track (?id=cover_id only for the cache)
 The live channel carries the current state under status.recognition ({"state", "message", "track", "track_version"}).
@@ -581,6 +583,16 @@ class WebServer(threading.Thread):
         self.recognition.request_now()
         return web.json_response(self.recognition.info())
 
+    async def get_source_choices(self, request):
+        try:
+            out = await asyncio.wait_for(asyncio.get_running_loop().run_in_executor(
+                None, self.recognition.source_choices, request.query.get("for", ""), request.query.get("key", "")), 20)
+        except KeyError as e:
+            return self._error(str(e.args[0]), 404)
+        except Exception as e:  # noqa: BLE001 – foreign code
+            return self._error(str(e) or "The search did not work", 502)
+        return web.json_response(out)
+
     async def get_cover(self, request):
         t = self.recognition.track
         if t is None or not t.cover_bytes:
@@ -756,6 +768,7 @@ class WebServer(threading.Thread):
         if self.recognition is not None:
             r.add_get("/api/recognition", self.get_recognition)
             r.add_patch("/api/recognition", self.patch_recognition)
+            r.add_get("/api/recognition/source/choices", self.get_source_choices)
             r.add_post("/api/recognition/now", self.post_recognition_now)
             r.add_get("/api/recognition/cover", self.get_cover)
             r.add_get("/api/library", self.get_library)

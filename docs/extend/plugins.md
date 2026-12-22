@@ -1,6 +1,6 @@
 # Package and share a plugin
 
-A **plugin** is how you hand your widget or recognition service to people who never open a terminal. They
+A **plugin** is how you hand your widget, recognition service or title source to people who never open a terminal. They
 upload it in the web interface under **Plugins**, or install it from the catalog with one click. It is checked
 first and starts running right away, without a restart.
 
@@ -49,7 +49,7 @@ python -m plinth.plugins pack examples/plugins/pulse      # → pulse-1.0.0.zip
 ```
 
 When a plugin is uploaded, the stand checks it in a separate process (at most 60 seconds): it imports it, creates
-every widget and draws 10 frames with a test signal, and creates every recognition service. If anything fails,
+every widget and draws 10 frames with a test signal, and creates every recognition service and title source. If anything fails,
 nothing is installed and the user sees the error with its traceback. A widget that needs more than 15 ms per frame
 on a computer gets a warning.
 

@@ -75,6 +75,7 @@ def _clean_entry(e: dict) -> dict | None:
             "url": url, "sha256": sha, "size": size,
             "views": [str(v)[:60] for v in e.get("views") or []][:20],
             "recognizers": recs[:10],
+            "sources": [str(v)[:60] for v in e.get("sources") or []][:10],
             "requirements": [str(r)[:80] for r in e.get("requirements") or []][:30],
         }
     except (KeyError, TypeError, ValueError, AttributeError):

@@ -74,13 +74,14 @@ class Plugin:
     enabled: bool = True
     effects: list[dict] = field(default_factory=list)   # [{"type", "name"}], after loading
     recognizers: list[dict] = field(default_factory=list)   # [{"id", "name"}] recognition services
+    sources: list[dict] = field(default_factory=list)       # [{"id", "name"}] title sources (tracksource.py)
     error: str = ""
     # extra packages: state none | ok | missing | installing | error
     deps: dict = field(default_factory=lambda: {"state": "none", "message": "", "packages": [], "requirements": []})
 
     def to_json(self) -> dict:
         return {k: getattr(self, k) for k in ("id", "name", "version", "description", "author", "api_version",
-                                              "enabled", "effects", "recognizers", "error", "deps")}
+                                              "enabled", "effects", "recognizers", "sources", "error", "deps")}
 
 
 def _clean_manifest(data: dict, fallback_id: str | None = None) -> dict:
@@ -110,9 +111,10 @@ def _clean_manifest(data: dict, fallback_id: str | None = None) -> dict:
 # ---------- loading (in the app process and in the check) ----------
 def import_plugin(path: str, pid: str, deps: str | None = None):
     """Import all modules of the plugin as package plinth_plugins.<id> (fresh, also when reloading).
-    deps: folder with its extra packages. Returns: list of the View and Recognizer classes.
+    deps: folder with its extra packages. Returns: list of the View, Recognizer and TrackSource classes.
     Errors are passed on."""
     from .recognition import recognizers_in
+    from .tracksource import sources_in
     if deps:
         plugin_deps.add_to_path(deps)
     from .views.loader import _views_in
@@ -132,14 +134,17 @@ def import_plugin(path: str, pid: str, deps: str | None = None):
     for fname in sorted(os.listdir(path)):
         if fname.endswith(".py") and not fname.startswith("_"):
             module = importlib.import_module(f"{pkgname}.{fname[:-3]}")
-            classes += _views_in(module) + recognizers_in(module)
+            classes += _views_in(module) + recognizers_in(module) + sources_in(module)
     return classes
 
 
 def _split(classes):
+    """→ (views, recognition services, title sources)"""
     from .recognition import Recognizer
+    from .tracksource import TrackSource
     rec = [c for c in classes if issubclass(c, Recognizer)]
-    return [c for c in classes if c not in rec], rec
+    src = [c for c in classes if issubclass(c, TrackSource)]
+    return [c for c in classes if c not in rec and c not in src], rec, src
 
 
 class PluginManager:
@@ -148,6 +153,7 @@ class PluginManager:
         self.safe_mode = safe_mode
         self.plugins: dict[str, Plugin] = {}
         self.recognizers: list = []                    # Recognizer classes from plugins (after load_views)
+        self.sources: list = []                        # TrackSource classes from plugins (after load_views)
         self.reload_requested: dict | None = None     # {"added": [...], "removed": [...]} for the display thread
         self._lock = threading.Lock()
         self._pip_lock = threading.Lock()              # only one package installation at a time (RAM on the Zero)
@@ -189,7 +195,7 @@ class PluginManager:
                     p = Plugin(id=name, name=name, path=path, enabled=False, error=f"Manifest unreadable: {e}")
                 old = self.plugins.get(p.id)
                 if old and old.path == p.path:
-                    p.effects, p.recognizers = old.effects, old.recognizers
+                    p.effects, p.recognizers, p.sources = old.effects, old.recognizers, old.sources
                 p.deps = self._deps_info(p)
                 found[p.id] = p
         self.plugins = found
@@ -211,7 +217,7 @@ class PluginManager:
     def load_views(self, log=print) -> list:
         """Load the views of all enabled plugins. Errors are kept per plugin."""
         self.scan()
-        self.recognizers = []
+        self.recognizers, self.sources = [], []
         if self.safe_mode:
             log("Safe mode: plugins are not loaded")
             return []
@@ -223,10 +229,10 @@ class PluginManager:
                 if p.deps["state"] == "missing":
                     log(f"Plugin \"{p.id}\": packages missing or no longer matching – installing them")
                 continue              # packages missing (e.g. after an update): repair_deps() takes care of it
-            p.effects, p.recognizers = [], []
+            p.effects, p.recognizers, p.sources = [], [], []
             try:
                 deps = plugin_deps.deps_path(self.dir, p.id) if p.deps["state"] == "ok" else None
-                classes, recs = _split(import_plugin(p.path, p.id, deps))
+                classes, recs, srcs = _split(import_plugin(p.path, p.id, deps))
                 i18n.add_catalog(os.path.join(p.path, "locales"))   # optional translations of the plugin
                 p.error = ""
             except Exception:  # noqa: BLE001 – foreign code must not stop the app
@@ -235,9 +241,11 @@ class PluginManager:
                 continue
             p.effects = [{"type": c.id, "name": c.name or c.id} for c in classes]
             p.recognizers = [{"id": c.id, "name": c.name or c.id} for c in recs]
+            p.sources = [{"id": c.id, "name": c.name or c.id} for c in srcs]
             out += classes
             self.recognizers += recs
-            log(f"Plugin loaded: {p.name} {p.version} ({', '.join(c.id for c in classes + recs) or 'empty'})")
+            self.sources += srcs
+            log(f"Plugin loaded: {p.name} {p.version} ({', '.join(c.id for c in classes + recs + srcs) or 'empty'})")
         if any(p.enabled and p.deps["state"] == "missing" for p in self.plugins.values()):
             self.repair_deps(log)
         return out
@@ -348,15 +356,15 @@ class PluginManager:
             report = check_in_subprocess(stage, staged_deps if pins else None)
             if not report.get("ok"):
                 raise PluginError(report.get("message") or "The plugin does not work", report.get("detail", ""))
-            effects, recs = report["effects"], report.get("recognizers", [])
-            if not effects and not recs:
-                raise PluginError("Nothing found: no view (subclass of View) and no recognition service "
-                                  "(subclass of Recognizer), each with an id")
+            effects, recs, srcs = report["effects"], report.get("recognizers", []), report.get("sources", [])
+            if not effects and not recs and not srcs:
+                raise PluginError("Nothing found: no view (subclass of View), no recognition service "
+                                  "(subclass of Recognizer) and no title source (subclass of TrackSource), each with an id")
 
             if manifest is None:          # single .py: manifest from the first view
-                first = effects[0] if effects else {"type": recs[0]["id"], "name": recs[0]["name"]}
+                first = effects[0] if effects else {"type": (recs + srcs)[0]["id"], "name": (recs + srcs)[0]["name"]}
                 manifest = _clean_manifest({"id": first["type"], "name": first["name"], "version": "",
-                                            "description": "Uploaded view" if effects else "Recognition service"})
+                                            "description": "Uploaded view" if effects else "Recognition service" if recs else "Title source"})
                 with open(os.path.join(stage, MANIFEST), "w", encoding="utf-8") as f:
                     json.dump({**manifest, "api_version": manifest["api_version"]}, f, ensure_ascii=False, indent=2)
 
@@ -372,12 +380,13 @@ class PluginManager:
                 self.scan()
                 self.plugins[manifest["id"]].effects = [{"type": e["type"], "name": e["name"]} for e in effects]
                 self.plugins[manifest["id"]].recognizers = recs
+                self.plugins[manifest["id"]].sources = srcs
                 disabled = self._disabled() - {manifest["id"]}
                 self._save_disabled(disabled)
                 new_types = [e["type"] for e in effects]
                 added = [t for t in new_types if t not in old_types]
                 self._request_reload(added, [t for t in old_types if t not in new_types])
-            return {"plugin": manifest, "replaced": replaced, "effects": effects, "recognizers": recs,
+            return {"plugin": manifest, "replaced": replaced, "effects": effects, "recognizers": recs, "sources": srcs,
                     "slow": report.get("slow", []), "added": added, "packages": pins}
         finally:
             shutil.rmtree(stage, ignore_errors=True)
@@ -490,7 +499,7 @@ def check(path: str, deps: str | None = None) -> dict:
 
     try:
         pid = "check_" + secrets.token_hex(3)
-        classes, recs = _split(import_plugin(path, pid, deps))
+        classes, recs, srcs = _split(import_plugin(path, pid, deps))
     except ModuleNotFoundError as e:
         return {"ok": False, "message": f"Not installed: the package \"{e.name}\" is missing. "
                                         f"Please add it to the plugin's requirements.txt.",
@@ -502,7 +511,7 @@ def check(path: str, deps: str | None = None) -> dict:
     pygame.display.set_mode((1, 1))
     surf = solid((1920, 480))
     from .recognition import Track
-    effects, slow, recognizers = [], [], []
+    effects, slow, recognizers, sources = [], [], [], []
     rng = np.random.default_rng(1)
     cover = solid((480, 480))
     cover.fill((180, 60, 90))
@@ -538,7 +547,16 @@ def check(path: str, deps: str | None = None) -> dict:
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "message": f"Not installed: the recognition service \"{cls.name or cls.id}\" does not start ({e.__class__.__name__}: {e}).",
                     "detail": traceback.format_exc(limit=4)}
-    return {"ok": True, "effects": effects, "recognizers": recognizers, "slow": slow}
+    for cls in srcs:
+        try:
+            for s in cls.settings_schema:
+                s.validate(s.default)
+            cls({s.key: s.default for s in cls.settings_schema}).close()   # must not use the network yet
+            sources.append({"id": cls.id, "name": cls.name or cls.id})
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "message": f"Not installed: the title source \"{cls.name or cls.id}\" does not start ({e.__class__.__name__}: {e}).",
+                    "detail": traceback.format_exc(limit=4)}
+    return {"ok": True, "effects": effects, "recognizers": recognizers, "sources": sources, "slow": slow}
 
 
 def pack(src: str, out: str | None = None) -> str:
@@ -594,7 +612,8 @@ def main(argv=None):
         print(json.dumps(result, ensure_ascii=False))
     elif result["ok"]:
         print("OK: " + ", ".join([f"{e['name']} ({e['type']})" for e in result["effects"]]
-                                 + [f"Recognition {r['name']} ({r['id']})" for r in result["recognizers"]]))
+                                 + [f"Recognition {r['name']} ({r['id']})" for r in result["recognizers"]]
+                                 + [f"Title source {r['name']} ({r['id']})" for r in result["sources"]]))
         for s in result["slow"]:
             print(f"Note: {s['type']} needs {s['ms']} ms per frame on this computer – much more on the Zero 2.")
     else:

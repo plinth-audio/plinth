@@ -1,6 +1,6 @@
 # Plugins
 
-Plugins add new widgets or recognition services to your stand.
+Plugins add new widgets, recognition services or connections (such as Sonos) to your stand.
 
 ## From the catalog
 

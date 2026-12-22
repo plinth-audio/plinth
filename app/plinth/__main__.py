@@ -17,6 +17,7 @@ from .output import Output
 from .surfaces import solid
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MUTED_SHOW = 8.0       # s: this long the "muted" layout is shown before a title from a title source comes back
 DEFAULT_WEB_DIR = os.path.join(APP_DIR, "..", "web", ".output", "public")
 
 
@@ -147,6 +148,7 @@ def main():
     # ---------- music recognition (off until someone switches it on in the web interface) ----------
     from .recognition import RecognitionService
     recognition = RecognitionService(source, **({"path": args.recognition_config} if args.recognition_config else {}))
+    recognition.set_sources(plugins.sources)
     recognition.set_recognizers(plugins.recognizers)
     from .discogs import COLLECTION as DISCOGS          # own collection (widget "Discogs collection")
     DISCOGS.configure(os.path.join(os.path.dirname(os.path.abspath(recognition.path)), "discogs"))
@@ -259,6 +261,7 @@ def main():
         effects.clear()
         effects.update({c.id: c for c in classes})
         recognition.set_recognizers(plugins.recognizers)
+        recognition.set_sources(plugins.sources)
         store.set_effects([Effect.of(c) for c in classes],
                           change.get("added", []), change.get("removed", []))
         if any(effects.get(t) is not c for t, c in old.items()) or set(effects) != set(old):
@@ -374,7 +377,7 @@ def main():
     seen_track = recognition.track_version
     seen_editor = None
     idle = False                      # state "idle": only silence, noise or conversation for a while
-    quiet_for = loud_for = no_signal_for = 0.0
+    quiet_for = loud_for = no_signal_for = muted_for = 0.0
     from .speech import SpeechDetector
     own_speech = SpeechDetector(args.samplerate)   # detect speech when the music recognition doesn't
     talking = False
@@ -501,7 +504,11 @@ def main():
             idle = True
         elif idle and (loud_for > 1.0 or not idle_after):
             idle = False
-        state = ("muted" if mic_state == "off" else "idle" if idle else
+        muted_for = muted_for + dt if mic_state == "off" else 0.0
+        # A title source (e.g. Sonos) knows the song without the microphone: show it even when the microphone is
+        # muted (after a moment, so that the "muted" layout is seen) or when it is quiet at the stand.
+        streaming = recognition.streaming and (mic_state != "off" or muted_for > MUTED_SHOW)
+        state = ("track" if streaming else "muted" if mic_state == "off" else "idle" if idle else
                  "track" if recognition.track is not None else "no_track")
 
         selected = store.current if any(k[0] == store.current for k in renderers) else next(

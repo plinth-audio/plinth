@@ -38,7 +38,9 @@ def _set(**kw):
 
 def update_fast(mic_state: str, updater, recognition, in_editor: bool):
     rec = "off"
-    if recognition is not None and recognition.config.get("service", "off") != "off":
+    if recognition is not None and recognition.streaming:
+        rec = "found"                                       # the title comes from a title source
+    elif recognition is not None and recognition.config.get("service", "off") != "off":
         st = recognition.state
         if st == "error":
             rec = "error"

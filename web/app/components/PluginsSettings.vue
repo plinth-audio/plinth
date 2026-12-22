@@ -8,7 +8,7 @@ const data = ref<PluginsState | null>(null)
 // other sections (music recognition) reload when the plugins change
 const pluginsChanged = useState('pluginsChanged', () => 0)
 const signature = computed(() => JSON.stringify((data.value?.plugins ?? [])
-  .map(p => [p.id, p.version, p.enabled, p.deps?.state, p.recognizers?.length])))
+  .map(p => [p.id, p.version, p.enabled, p.deps?.state, p.recognizers?.length, p.sources?.length])))
 watch(signature, () => pluginsChanged.value++)
 const loadError = ref<string | null>(null)
 
@@ -95,6 +95,7 @@ function finishJob() {
   let text = r.replaced ? tr('{name} updated.', { name: r.plugin.name }) : tr('{name} installed.', { name: r.plugin.name })
   if (r.added.length) text += ` ${tr('New view {names} is now running on the display.', { names })}`
   if (r.recognizers.length) text += ` ${tr('Recognition service {names} can be chosen under "Music recognition".', { names: r.recognizers.map(x => quoted(x.name)).join(', ') })}`
+  if (r.sources?.length) text += ` ${tr('Title source {names} can be chosen under "Music recognition".', { names: r.sources.map(x => quoted(x.name)).join(', ') })}`
   message.value = {
     ok: true,
     text,
@@ -216,6 +217,7 @@ const effectNames = (p: PluginInfo) => p.effects.map(e => e.name).join(', ')
           <span v-if="p.description" class="help">{{ p.description }}</span>
           <span v-if="p.effects.length" class="help">{{ tr('Widgets: {list}', { list: effectNames(p) }) }}</span>
           <span v-if="p.recognizers?.length" class="help">{{ tr('Music recognition: {name}', { name: p.recognizers.map(r => r.name).join(', ') }) }}</span>
+          <span v-if="p.sources?.length" class="help">{{ tr('Title source: {name}', { name: p.sources.map(s => s.name).join(', ') }) }}</span>
           <span v-if="p.author" class="help">{{ tr('by {author}', { author: p.author }) }}</span>
           <span v-if="p.error" class="help warn">{{ tr('Error: {msg}', { msg: p.error }) }}</span>
           <span v-if="p.deps?.state === 'installing'" class="help" role="status">{{ p.deps.message || tr('Installing packages …') }}</span>

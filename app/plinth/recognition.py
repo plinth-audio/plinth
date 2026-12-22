@@ -24,6 +24,9 @@ if that fails, one with the full snippet follows. `min_interval` counts as an av
 BURST requests): the regular check needs a full budget, a new song may use it up –
 so a routine request that just ran does not block the song change.
 Longer silence or the microphone off clears the title.
+
+Title sources (tracksource.py): a player in the network (e.g. Sonos) can report the title itself. While it does,
+everything above rests.
 """
 from __future__ import annotations
 
@@ -46,6 +49,7 @@ from .palettes import Palette
 from .songchange import ChangeDetector
 from .speech import SpeechDetector
 from .settings import Setting
+from .tracksource import NowPlaying, SourceError, SourceWorker, TrackSource  # noqa: F401 – also for plugins
 
 DEFAULT_PATH = os.path.expanduser("~/.config/plinth/recognition.json")
 GAP_SECONDS = 1.5          # this long silent = pause between two songs
@@ -92,11 +96,12 @@ class Track:
     position: float = -1.0         # optional: position in the song (s) at the end of the snippet, -1 = unknown
     duration: float = 0.0          # optional: length of the song (s), 0 = unknown
     position_time: float = 0.0     # from the service: time.monotonic() for `position` (end of the snippet)
+    paused: bool = False           # the player is paused (only title sources know this): the position stands still
 
     def progress(self, now: float) -> tuple[float, float]:
         """(position now in s, length in s or 0). Without a position from the service: time since recognition."""
         if self.position >= 0 and self.position_time:
-            pos = self.position + (now - self.position_time)
+            pos = self.position + (0.0 if self.paused else now - self.position_time)
         else:
             pos = max(0.0, time.time() - self.since) if self.since else 0.0
         if self.duration > 0:
@@ -310,11 +315,16 @@ class RecognitionService(threading.Thread):
         super().__init__(daemon=True, name="recognition")
         self.source, self.path, self.log = source, path, log
         self.classes: dict[str, type[Recognizer]] = {c.id: c for c in BUILTIN}
-        self.config = {"service": "off", "interval": "60", "detect_changes": True, "library": True, "services": {}}
+        self.config = {"service": "off", "interval": "60", "detect_changes": True, "library": True, "services": {},
+                       "source": "off", "source_fallback": True, "sources": {}}
         # the app's old track display (up to 0.x: "display", "overlay") – moves into the layouts at startup
         self.legacy_display: dict | None = None
         self._lock = threading.Lock()
+        self._track_lock = threading.RLock()     # titles come from this thread and from the title source
         self._wake = threading.Event()
+        self.source_classes: dict[str, type[TrackSource]] = {}
+        self.worker = SourceWorker(self, log)
+        self._resting = False                    # recognition by sound rests (the title source knows the title)
         self._load()
         from .history import HISTORY                      # recently recognized songs, next to this file
         HISTORY.load(os.path.join(os.path.dirname(os.path.abspath(self.path)), "history"))
@@ -367,7 +377,7 @@ class RecognitionService(threading.Thread):
             self.log(f"Recognition: {self.path} not readable ({e})")
             return
         if isinstance(data, dict):
-            for k in ("service", "interval"):
+            for k in ("service", "interval", "source"):
                 if isinstance(data.get(k), str):
                     self.config[k] = data[k]
             if "display" in data or "overlay" in data:
@@ -377,8 +387,11 @@ class RecognitionService(threading.Thread):
                 self.config["detect_changes"] = data["detect_changes"]
             if isinstance(data.get("library"), bool):
                 self.config["library"] = data["library"]
-            if isinstance(data.get("services"), dict):
-                self.config["services"] = {k: v for k, v in data["services"].items() if isinstance(v, dict)}
+            if isinstance(data.get("source_fallback"), bool):
+                self.config["source_fallback"] = data["source_fallback"]
+            for k in ("services", "sources"):
+                if isinstance(data.get(k), dict):
+                    self.config[k] = {i: v for i, v in data[k].items() if isinstance(v, dict)}
         if self.config["interval"] not in dict(INTERVALS):
             self.config["interval"] = "60"
 
@@ -397,6 +410,53 @@ class RecognitionService(threading.Thread):
             for c in extra:
                 self.classes[c.id] = c
             self._rec_key = None           # create anew (the class may have changed)
+        self._wake.set()
+
+    # ---------- title sources (tracksource.py) ----------
+    def set_sources(self, classes: list[type[TrackSource]]):
+        """Title sources from plugins (after loading/reloading)."""
+        with self._lock:
+            self.source_classes = {c.id: c for c in classes}
+        self.worker.wake()
+
+    def source_key(self):
+        """(class, settings) of the chosen source, None = off or not installed. Changes when something changes."""
+        cls = self.source_classes.get(self.config["source"])
+        return (cls, json.dumps(self.source_values(cls), sort_keys=True)) if cls else None
+
+    def source_values(self, cls) -> dict:
+        return self._values(cls, "sources")
+
+    def source_choices(self, sid: str, key: str) -> list[dict]:
+        """Suggestions for a setting (e.g. rooms). May block (network) – not in the web or display thread."""
+        cls = self.source_classes.get(sid)
+        if cls is None or key not in [s.key for s in cls.settings_schema]:
+            raise KeyError("Unknown title source")
+        src = cls(self.source_values(cls))
+        try:
+            return [{"value": str(v), "label": str(lab)} for v, lab in src.choices(key)]
+        finally:
+            src.close()
+
+    @property
+    def streaming(self) -> bool:
+        """A title source reports a title that is playing right now."""
+        return self.worker.playing and self.track is not None
+
+    def prepare(self, track: Track):
+        self._prepare(track)
+
+    def take_from_source(self, track: Track):
+        with self._track_lock:
+            if self.worker.active:
+                self._set_track(track)
+                self.state, self.message = "found", ""
+
+    def source_released(self):
+        """The source no longer knows the title: remove its title, recognition by sound starts anew."""
+        with self._track_lock:
+            if self.track is not None and self.track.source == getattr(self.worker._source, "id", self.track.source):
+                self._set_track(None)
         self._wake.set()
 
     def drop_legacy_display(self):
@@ -426,8 +486,8 @@ class RecognitionService(threading.Thread):
     def enabled(self) -> bool:
         return self.config["service"] in self.classes
 
-    def _values(self, cls) -> dict:
-        stored = self.config["services"].get(cls.id, {})
+    def _values(self, cls, group: str = "services") -> dict:
+        stored = self.config[group].get(cls.id, {})
         out = {}
         for s in cls.settings_schema:
             try:
@@ -451,7 +511,19 @@ class RecognitionService(threading.Thread):
                     "secrets_set": [s.key for s in c.settings_schema if s.secret and values[s.key]],
                 })
             missing = self.config["service"] not in ("off", *self.classes)
-            return {"service": self.config["service"], "service_missing": missing,
+            sources = []
+            for c in sorted(self.source_classes.values(), key=lambda c: c.name):
+                values = self._values(c, "sources")
+                sources.append({
+                    "id": c.id, "name": c.name or c.id, "description": c.description,
+                    "settings_schema": [s.to_json() for s in c.settings_schema],
+                    "settings": {s.key: ("" if s.secret else values[s.key]) for s in c.settings_schema},
+                    "secrets_set": [s.key for s in c.settings_schema if s.secret and values[s.key]],
+                })
+            return {"source": self.config["source"], "sources": sources,
+                    "source_missing": self.config["source"] not in ("off", *self.source_classes),
+                    "source_fallback": self.config["source_fallback"],
+                    "service": self.config["service"], "service_missing": missing,
                     "interval": self.config["interval"],
                     "detect_changes": self.config["detect_changes"],
                     "library": self.config.get("library", True),
@@ -461,7 +533,8 @@ class RecognitionService(threading.Thread):
     def status(self) -> dict:
         t = self.track
         return {"state": self.state, "message": self.message, "last_try": self.last_try,
-                "track": t.to_json() if t else None, "track_version": self.track_version}
+                "track": t.to_json() if t else None, "track_version": self.track_version,
+                "source_status": self.worker.status()}
 
     def update(self, changes: dict):
         """From the web interface: {"service"?, "interval"?, "detect_changes"?, "settings"?: {...} (for service)}"""
@@ -483,26 +556,40 @@ class RecognitionService(threading.Thread):
                 if not isinstance(changes["detect_changes"], bool):
                     raise ValueError("\"Song change without a pause\" must be on or off")
                 new["detect_changes"] = changes["detect_changes"]
-            if "settings" in changes:
-                sid = changes.get("for") or new["service"]
-                cls = self.classes.get(sid)
-                if cls is None or not isinstance(changes["settings"], dict):
+            if "source" in changes:
+                if changes["source"] != "off" and changes["source"] not in self.source_classes:
+                    raise ValueError("Unknown title source")
+                new["source"] = changes["source"]
+            if "source_fallback" in changes:
+                if not isinstance(changes["source_fallback"], bool):
+                    raise ValueError("\"Recognize by sound\" must be on or off")
+                new["source_fallback"] = changes["source_fallback"]
+            for field_, group, classes, sid in (
+                    ("settings", "services", self.classes, changes.get("for") or new["service"]),
+                    ("source_settings", "sources", self.source_classes, new["source"])):
+                if field_ not in changes:
+                    continue
+                cls = classes.get(sid)
+                if cls is None or not isinstance(changes[field_], dict):
                     raise ValueError("Settings for an unknown service")
                 schema = {s.key: s for s in cls.settings_schema}
-                vals = new["services"].setdefault(sid, {})
-                for k, v in changes["settings"].items():
+                vals = new[group].setdefault(sid, {})
+                for k, v in changes[field_].items():
                     if k not in schema:
                         raise KeyError(f"unknown setting \"{k}\"")
                     vals[k] = schema[k].validate(v)
-            unknown = set(changes) - {"service", "interval", "detect_changes", "library", "settings", "for"}
+            unknown = set(changes) - {"service", "interval", "detect_changes", "library", "settings", "for",
+                                      "source", "source_fallback", "source_settings"}
             if unknown:
                 raise KeyError(f"unknown field \"{sorted(unknown)[0]}\"")
             self.config = new
             self._save()
             self._rec_key = None
-            self._gap = True                   # try again right away
-            self.backoff_until = 0.0
+            if set(changes) - {"source", "source_fallback", "source_settings"}:
+                self._gap = True               # try again right away
+                self.backoff_until = 0.0
         self._wake.set()
+        self.worker.wake()
 
     def request_now(self):
         self._force = True
@@ -591,6 +678,18 @@ class RecognitionService(threading.Thread):
                  f"song is expected to end at {at}")
 
     def _set_track(self, track: Track | None):
+        with self._track_lock:
+            self._set_track_locked(track)
+
+    def _sound_result(self, track: Track | None) -> bool:
+        """Set a title from recognition by sound – unless the title source took over in the meantime."""
+        with self._track_lock:
+            if self.worker.active:
+                return False
+            self._set_track_locked(track)
+            return True
+
+    def _set_track_locked(self, track: Track | None):
         if track is None:
             self._forget_end()
         if track is None and self.track is None:
@@ -624,10 +723,29 @@ class RecognitionService(threading.Thread):
         streak = 0                         # misses in a row (nothing recognized), for MISS_WAITS
         sent: deque[float] = deque()       # times of the requests in the last WINDOW s
         capped_logged = 0.0
+        self.worker.start()
         while True:
             self._wake.wait(0.25)
             self._wake.clear()
             now = time.monotonic()
+            fallback = self.config["source_fallback"] or self.source_key() is None
+            if self.worker.active or not fallback:       # the title comes from the source, or only from there
+                if not self._resting:
+                    self._resting = True
+                    self._stop_learning("title comes from the source")
+                    self._forget_end()
+                    self._song_start = self._ended_at = 0.0
+                if not self.worker.active:
+                    self._sound_result(None)
+                    self.state, self.message = "waiting", ""
+                self._change_at, self._gap, self._force = 0.0, False, False
+                misses = 0
+                continue
+            if self._resting:                            # listen again, but only to what plays from now on
+                self._resting = False
+                self._change_at, self._gap = now, False
+                self._after_speech = False
+                self.state, self.message = "waiting", ""
             with self._lock:
                 try:
                     rec = self._get_recognizer()
@@ -642,16 +760,16 @@ class RecognitionService(threading.Thread):
             if rec is None:
                 if self.config["service"] == "off":
                     self.state, self.message = "off", ""
-                self._set_track(None)
+                self._sound_result(None)
                 self._force = False
                 continue
             if not self.mic_on:
                 self.state, self.message = "mic_off", ""
-                self._set_track(None)
+                self._sound_result(None)
                 self._force = False
                 continue
             if self.quiet_for > CLEAR_AFTER:
-                self._set_track(None)
+                self._sound_result(None)
                 misses = 0
             if self.state in ("off", "mic_off") or (self.state != "error" and self.music_for == 0 and not self._force):
                 self.state, self.message = "waiting", ""
@@ -691,7 +809,7 @@ class RecognitionService(threading.Thread):
                 self._forget_end()
             if self._ended_at and self.track is not None and now - self._ended_at > END_HIDE:
                 self.log("Recognition: the song is over, the next one not recognized yet – title hidden")
-                self._set_track(None)
+                self._sound_result(None)
             if self.track is None:
                 self._ended_at = 0.0
             if self._learning is not None:
@@ -807,6 +925,8 @@ class RecognitionService(threading.Thread):
                     self.log(f"Recognition:\n{traceback.format_exc(limit=5)}")
                     continue
                 took = time.monotonic() - t0
+            if self.worker.active:             # the title source was faster: its title counts
+                continue
             streak = streak + 1 if track is None else 0
             if track is None:
                 rms = float(np.sqrt(np.mean(np.square(audio, dtype=np.float64)))) if len(audio) else 0.0
@@ -814,7 +934,7 @@ class RecognitionService(threading.Thread):
                          f"snippet {len(audio) / rec.samplerate:.1f} s, level {20 * np.log10(max(rms, 1e-9)):.0f} dBFS)")
                 if self._ended_at and self.track is not None:
                     self.log("Recognition: the song is over, the next one not recognized – title hidden")
-                    self._set_track(None)
+                    self._sound_result(None)
                 if event and self._song_start:
                     self.state, self.message = "searching", ""   # again right away with a longer snippet
                     continue
@@ -824,7 +944,7 @@ class RecognitionService(threading.Thread):
                 misses += 1
                 self.state, self.message = "no_match", ""
                 if misses >= MISSES_TO_CLEAR or forced:
-                    self._set_track(None)
+                    self._sound_result(None)
                 continue
             misses = 0
             self._song_start = 0.0
@@ -857,7 +977,8 @@ class RecognitionService(threading.Thread):
             track.since = time.time()
             track.position_time = now
             self._prepare(track)
-            self._set_track(track)
+            if not self._sound_result(track):
+                continue
             self.log(f"Recognized: {track.artist} – {track.title} (answer after {took:.1f} s)")
             self._predict_end(track, now)
             self._check_position = False

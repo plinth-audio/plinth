@@ -16,7 +16,7 @@ from ..analysis import Frame
 from ..palettes import Palette
 from ..settings import Setting
 
-API_VERSION = 2   # 2: widgets (min_size, aspect, category, needs_track). Older plugins keep working.
+API_VERSION = 3   # 2: widgets (min_size, aspect, category, needs_track). 3: title sources (tracksource.py). Older plugins keep working.
 
 
 @dataclass

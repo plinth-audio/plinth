@@ -13,6 +13,10 @@ plinth is built to be extended without changing its code.
 
     Connect song recognition to another service or your own server.
 
+- **[Write a title source](tracksources.md)**
+
+    Take the title straight from a player in your network, without listening.
+
 - **[Package and share a plugin](plugins.md)**
 
     Turn your widget or service into a file anyone can install from the web interface – or publish it in the

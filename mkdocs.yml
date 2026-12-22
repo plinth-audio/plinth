@@ -64,6 +64,7 @@ nav:
       - Overview: extend/index.md
       - Write a widget: extend/widgets.md
       - Write a recognition service: extend/recognizers.md
+      - Write a title source: extend/tracksources.md
       - Package and share a plugin: extend/plugins.md
       - Develop on a computer: extend/development.md
       - How it works: extend/architecture.md

@@ -677,5 +677,13 @@
  "Downloading … {percent} %": "Lädt herunter … {percent} %",
  "Downloading …": "Lädt herunter …",
  "Shut down?": "Ausschalten?",
- "Keep holding the button. Let go to cancel.": "Knopf weiter halten. Loslassen bricht ab."
+ "Keep holding the button. Let go to cancel.": "Knopf weiter halten. Loslassen bricht ab.",
+ "Unknown title source": "Unbekannte Titelquelle",
+ "The source cannot be started: {e}": "Die Quelle lässt sich nicht starten: {e}",
+ "Error in the title source: {e}": "Fehler in der Titelquelle: {e}",
+ "The search did not work": "Die Suche hat nicht geklappt",
+ "\"Recognize by sound\" must be on or off": "„Am Klang erkennen“ muss an oder aus sein",
+ "Nothing found: no view (subclass of View), no recognition service (subclass of Recognizer) and no title source (subclass of TrackSource), each with an id": "Nichts gefunden: keine Ansicht (Unterklasse von View), kein Erkennungsdienst (Unterklasse von Recognizer) und keine Titelquelle (Unterklasse von TrackSource), jeweils mit id",
+ "Not installed: the title source \"{name}\" does not start ({e}).": "Nicht installiert: Die Titelquelle „{name}“ startet nicht ({e}).",
+ "Title source": "Titelquelle"
 }

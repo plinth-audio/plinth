@@ -54,6 +54,7 @@ function facts(e: CatalogEntry) {
   const out: string[] = []
   if (e.views.length) out.push(tr('Widgets: {list}', { list: e.views.join(', ') }))
   for (const r of e.recognizers) out.push(r.sends_audio ? tr('Music recognition: {name} (uses the internet, only after you confirm)', { name: r.name }) : tr('Music recognition: {name}', { name: r.name }))
+  if (e.sources?.length) out.push(tr('Title source: {name}', { name: e.sources.join(', ') }))
   if (e.requirements.length) out.push(tr('downloads extra packages when installing (a few minutes)'))
   return out
 }
