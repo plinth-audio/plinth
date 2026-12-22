@@ -76,7 +76,7 @@ chamber, microphones facing the ceiling, until the microphones sit under the two
 
 Screw the Raspberry Pi onto the four low posts on the right of the bottom plate (4 × M2), with the SD card on the
 right and the sockets facing the back. Screw the display driver board onto the posts on the left (4 × M2.5), with
-its HDMI and USB-C sockets facing the Pi.
+its Mini-HDMI and USB-C sockets facing the Pi.
 
 ## 8 · Cables
 
@@ -84,7 +84,8 @@ its HDMI and USB-C sockets facing the Pi.
 
 - **Display:** the ribbon cable from the display to the FFC socket of the driver board (contacts facing the right
   way, latch closed).
-- **Picture:** mini HDMI on the Pi to HDMI on the driver board, with the HDMI adapters and the short ribbon cable.
+- **Picture:** Mini-HDMI on the Pi to Mini-HDMI on the driver board, with the two Mini-HDMI adapters and the short
+  ribbon cable.
 - **Sound:** the OTG cable from the sound card to the **middle** micro-USB socket of the Pi (marked "USB"), not
   the one at the end ("PWR").
 - **Power:** the Y cable from the USB-C socket to "PWR" on the Pi and to the USB-C socket of the driver board.
