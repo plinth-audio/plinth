@@ -56,5 +56,7 @@ interface and to the display (dates, the word clock and so on).
 Under **System → Sound** you can fine-tune how the stand listens:
 
 - **Dynamic range** – smaller values make the display jump more, larger values make it calmer.
+- **Bass** – how strongly deep notes show in the spectrum and similar widgets. Lower it if the bass covers
+  everything else, for example in a room that booms.
 - **Silence threshold** – anything quieter than this counts as silence. After a while of silence the stand shows
   its idle layout (see [Views and layouts](views.md)).

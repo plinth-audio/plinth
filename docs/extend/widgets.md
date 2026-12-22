@@ -71,7 +71,8 @@ real panel is done by the app.
 
 | Field | Content |
 |---|---|
-| `bands` | numpy array: spectrum in logarithmic bands from 40 Hz to 16 kHz, values 0 … 1, smoothed, with automatic gain |
+| `bands` | numpy array: spectrum in logarithmic bands from 40 Hz to 16 kHz, values 0 … 1, smoothed, with automatic gain and the user's **Bass** setting |
+| `bass` | level of the bass, 0 … 1, independent of the **Bass** setting – use this for anything that pulses with the bass. On stands older than v0.1.3 it does not exist: `getattr(frame, "bass", 0.0)` |
 | `peaks` | peak marks per band, 0 … 1 |
 | `samples` | the last 4096 raw samples, mono, −1 … 1 |
 | `channel_db` | RMS level left/right in dBFS (about 43 ms) |
@@ -185,7 +186,7 @@ All optional, with sensible defaults.
 | `uses_palette = True` | `False`: the widget ignores the palette, so the web interface shows no colour choice |
 | `full_redraw = False` | `True`: `draw()` paints the whole surface every frame (allows a faster path) |
 | `fps = None` | maximum frame rate; calm widgets e.g. `2` – saves power on the Pi |
-| `default_palette = "weiss"` | palette for new views: `weiss` (white), `bernstein` (amber), `ozean` (ocean), `sonnenuntergang` (sunset), `cover` |
+| `default_palette = "weiss"` | palette for new views: `weiss` (white), `bernstein` (amber), `ozean` (ocean), `sonnenuntergang` (sunset), `vfd` (blue-green), `cover` |
 | `max_slots = None` | at most this many views of this widget |
 | `auto_add = True` | create a view automatically during first setup |
 

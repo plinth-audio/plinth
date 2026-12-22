@@ -92,7 +92,7 @@ class AmbientWidget(View):
         b = frame.bands
         n = len(b)
         if n:
-            raw = np.array([b[: n // 8].mean(), b[n // 8: n // 2].mean(), b[n // 2:].mean()], np.float32)
+            raw = np.array([frame.bass, b[n // 8: n // 2].mean(), b[n // 2:].mean()], np.float32)
         else:
             raw = np.zeros(3, np.float32)
         if frame.silent:

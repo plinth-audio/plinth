@@ -154,6 +154,11 @@ TEMPLATES: dict[str, dict] = {
         _l(STANDARD, [], _w("glow", 0, 0, 24, 6)),
         _l("With title", ["track"], _w("glow", 0, 0, 24, 6), _w("cover", 0, 0, 5, 6), _w("title", 5, 0, 9, 4)),
     ]},
+    "vfd": {"name": "Hi-fi display", "palette": "vfd", "layouts": [
+        _l(STANDARD, [], _w("vfd", 0, 0, 24, 6)),
+        _l("With title", ["track"], _w("cover", 0, 0, 6, 6), _w("title", 6, 0, 7, 6, valign="center"),
+           _w("vfd", 13, 0, 11, 6)),
+    ]},
     "clock": {"name": "Calm clock", "palette": "weiss", "layouts": [_l(STANDARD, [], _w("clock", 0, 0, 24, 6))]},
     "wordclock": {"name": "Word clock", "palette": "weiss", "layouts": [_l(STANDARD, [], _w("wordclock", 0, 0, 24, 6))]},
     "rainclock": {"name": "Rain on the window", "palette": "weiss", "layouts": [

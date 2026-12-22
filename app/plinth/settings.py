@@ -983,6 +983,8 @@ def global_schema() -> list[Setting]:
                 help="Language of the web interface and the display."),
         Setting("range_db", "Dynamic range", "range", 45, min=20, max=70, step=1, unit="dB",
                 help="Smaller = the display jumps more, larger = calmer."),
+        Setting("bass_db", "Bass", "range", -6, min=-18, max=6, step=1, unit="dB",
+                help="How strongly deep notes show in the spectrum. Lower it if the bass covers everything else."),
         Setting("silence_db", "Silence threshold", "range", -60, min=-90, max=-20, step=1, unit="dBFS",
                 help="Anything quieter than this level counts as silence."),
         Setting("idle_after", "Idle after", "range", 30, min=0, max=600, step=5, unit="s",

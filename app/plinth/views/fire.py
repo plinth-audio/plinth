@@ -127,7 +127,7 @@ class FireView(View):
         self.t += dt
         kick = 0.0
         if frame is not None and len(frame.bands) and not frame.silent and self.setting("react"):
-            bass = float(np.mean(frame.bands[: max(1, len(frame.bands) // 8)]))
+            bass = frame.bass
             self._slow += (bass - self._slow) * min(1.0, dt / 1.5)
             kick = max(0.0, bass - self._slow)
             self.boost = max(self.boost, min(1.0, kick * 3.5))

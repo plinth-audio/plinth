@@ -17,6 +17,12 @@ class Frame:
     channel_db: np.ndarray # RMS left/right in dBFS over ~43 ms (for the VU meter)
     track: object = None   # recognized song (recognition.Track) or None – see the views documentation
     events: tuple = ()     # events of the last seconds (events.Event: new song, microphone off/on …)
+    bass: float = 0.0      # level of the bass 0 … 1, independent of the setting "Bass" (for widgets that pulse with it)
+
+
+FMIN, FMAX = 40.0, 16000.0     # range of the spectrum bands in Hz
+BASS_DB = -6.0                 # default of the setting "Bass"
+LEAD_DB = 4.0                  # the loudest band counts at most this much more than the loudest quarter of all bands
 
 
 class AutoGain:
@@ -59,15 +65,17 @@ class Analyzer:
         samplerate: int = 48000,
         n_fft: int = 4096,
         bands: int = 64,
-        fmin: float = 40.0,
-        fmax: float = 16000.0,
+        fmin: float = FMIN,
+        fmax: float = FMAX,
         range_db: float = 45.0,        # dynamic range of the bars
         tilt_db_per_oct: float = 3.0,  # lifts the highs (music falls off towards the top)
         silence_db: float = -60.0,     # below this counts as silence
+        bass_db: float = BASS_DB,      # weight of the bass in the picture
     ):
         self.n_fft = n_fft
         self.range_db = range_db
         self.silence_db = silence_db
+        self.bass_db = bass_db
         self.window = np.hanning(n_fft).astype(np.float32)
         self._norm = 4.0 / float(self.window.sum()) ** 2   # full-scale sine → 0 dB
 
@@ -79,10 +87,17 @@ class Analyzer:
         centers = np.sqrt(edges[:-1] * edges[1:])
         self._tilt = tilt_db_per_oct * np.log2(centers / 1000.0)
 
+        # share of the setting "Bass" per band: full up to 125 Hz, fading out until 500 Hz
+        self._shelf = np.clip(np.log2(500.0 / centers) / 2.0, 0.0, 1.0)
+        self._low = max(1, bands // 8)
+        self._loud = max(1, bands // 4)
+
         self.bands = np.zeros(bands)
+        self.bass = 0.0
         self.peaks = np.zeros(bands)
         self._peak_hold = np.zeros(bands)
-        self._gain = AutoGain(-40.0, -55.0)   # automatic gain: loudest band level
+        self._gain = AutoGain(-40.0, -55.0)        # automatic gain of the picture
+        self._bass_gain = AutoGain(-40.0, -55.0)   # the same for `bass`: loudest band, without the setting "Bass"
         self.band_db = np.full(bands, -120.0)
         self.power: np.ndarray | None = None
 
@@ -104,9 +119,17 @@ class Analyzer:
         self.band_db = band_db         # raw, without auto gain (for song change detection)
 
         # auto gain (AutoGain): short loud noises hardly move it, never below −55 dB; silence pulls it down
-        top = -55.0 if silent else float(band_db.max())
-        ref_db = self._gain.update(top, dt)
-        target = np.clip((band_db - (ref_db - self.range_db)) / self.range_db, 0.0, 1.0)
+        ref_db = self._bass_gain.update(-55.0 if silent else float(band_db.max()), dt)
+        low = np.clip((band_db[:self._low] - ref_db) / self.range_db + 1.0, 0.0, 1.0)
+        bass = 0.0 if silent else float(low.mean())
+        self.bass = self.bass + (bass - self.bass) * 0.65 if bass > self.bass else max(bass, self.bass - 2.2 * dt)
+
+        # The picture follows the loudest quarter of the bands rather than the single loudest one: otherwise a booming
+        # bass (room, speakers) would push everything else down.
+        shown = band_db + self.bass_db * self._shelf
+        loud = float(np.partition(shown, -self._loud)[-self._loud:].mean())
+        ref_db = self._gain.update(-55.0 if silent else min(float(shown.max()), loud + LEAD_DB), dt)
+        target = np.clip((shown - (ref_db - self.range_db)) / self.range_db, 0.0, 1.0)
         if silent:
             target[:] = 0.0
 
@@ -123,4 +146,5 @@ class Analyzer:
         falling = (self._peak_hold <= 0) & ~new_peak
         self.peaks = np.where(falling, np.maximum(self.bands, self.peaks - 0.9 * dt), self.peaks)
 
-        return Frame(self.bands.copy(), self.peaks.copy(), level_db, silent, not np.any(x), x, channel_db)
+        return Frame(self.bands.copy(), self.peaks.copy(), level_db, silent, not np.any(x), x, channel_db,
+                     bass=self.bass)

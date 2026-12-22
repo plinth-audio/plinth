@@ -25,6 +25,7 @@ PALETTES = [
     Palette("bernstein", "Amber", (0, 0, 0), (255, 196, 92), (150, 70, 10), (255, 230, 170)),
     Palette("ozean", "Ocean", (0, 0, 0), (120, 220, 255), (20, 70, 160), (210, 245, 255)),
     Palette("sonnenuntergang", "Sunset", (0, 0, 0), (255, 120, 150), (90, 40, 170), (255, 210, 220)),
+    Palette("vfd", "Blue-green", (0, 0, 0), (96, 255, 226), (0, 190, 172), (214, 255, 246)),
     # colours of the recognized cover; without recognition/cover like "White"
     Palette("cover", "From the cover", (0, 0, 0), (245, 245, 247), (110, 110, 115), (255, 255, 255), dynamic=True),
 ]

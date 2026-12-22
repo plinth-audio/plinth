@@ -226,7 +226,7 @@ class TurntableWidget(View):
         a = a * a * (3 - 2 * a)
         theta = rest + (play - rest) * a
         if _DECK.speed > 0.5:                     # slight swinging along with the bass
-            bass = float(np.mean(frame.bands[:6])) if len(frame.bands) else 0.0
+            bass = frame.bass
             theta += math.radians(0.25) * bass * math.sin(now * 13.0)
         nx, ny = needle(theta)
         bx, by = px + 0.2 * r * math.sin(theta), py - 0.2 * r * math.cos(theta)   # counterweight

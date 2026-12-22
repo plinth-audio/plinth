@@ -40,6 +40,7 @@ CHROME = ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "googl
 # name → (template or widget type, colour, settings, seconds until the picture)
 WIDGETS = {
     "spectrum": ("spectrum", "ozean", {}, 4),
+    "vfd": ("vfd", "vfd", {}, 4),
     "waveform": ("waveform", "bernstein", {}, 4),
     "glow": ("glow", "cover", {}, 5),
     "vu": ("vu", "bernstein", {}, 4),

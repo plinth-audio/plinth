@@ -114,7 +114,7 @@ class RainView(View):
         music = 0.0 if frame is None or frame.silent else 1.0
         self.level += (music - self.level) * min(1.0, dt / 1.5)
         if frame is not None and len(frame.bands):
-            bass = float(np.mean(frame.bands[: max(1, len(frame.bands) // 8)])) * music
+            bass = frame.bass * music
             self._slow += (bass - self._slow) * min(1.0, dt / 1.5)
             self.kick = max(0.0, bass - self._slow - 0.08) * 4
         react = self.setting("react")

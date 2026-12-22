@@ -146,7 +146,7 @@ class SnowView(View):
         # bass: a short burst above the moving average
         kick = 0.0
         if frame is not None and len(frame.bands) and not frame.silent:
-            bass = float(np.mean(frame.bands[: max(1, len(frame.bands) // 8)]))
+            bass = frame.bass
             self._slow += (bass - self._slow) * min(1.0, dt / 1.2)
             kick = max(0.0, bass - self._slow - 0.12)
         if self.setting("react") and kick > 0:

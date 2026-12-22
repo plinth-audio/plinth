@@ -29,7 +29,7 @@ plinth is a do-it-yourself project. You print the enclosure on a 3D printer, put
 
 ## What it can do
 
-- **Visualizations that react to sound** – spectrum, waveform, VU meters, glow line, spectrogram, beat and tempo,
+- **Visualizations that react to sound** – spectrum, hi-fi display, waveform, VU meters, glow line, spectrogram, beat and tempo,
   turntable, ambient light, and more. Everything works without song recognition.
 - **Calm displays for quiet moments** – clocks, a flip clock, a word clock, a lava lamp, raindrops, a fireplace,
   your record collection.

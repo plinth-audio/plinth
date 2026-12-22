@@ -11,6 +11,7 @@ These react to what the microphones hear. They work without song recognition.
 |---|---|
 | **Spectrum** | Bars from deep (left) to high (right). |
 | **Waveform** | The sound wave, like an oscilloscope, with a gentle afterglow. |
+| **Hi-fi display** | The spectrum as glowing segments, like the displays of hi-fi systems and car radios around 2000. Unlit segments stay faintly visible. You choose the number of bars, red segments at the top and the frequencies below. It starts in **Blue-green**, but every colour works. |
 | **Glow line** | The spectrum as a glowing curve with echoes and sparks. |
 | **VU meter** | Two analogue needle meters, left and right channel. |
 | **Ambient light** | Soft clouds or northern lights that pulse with the bass. |
@@ -23,6 +24,10 @@ These react to what the microphones hear. They work without song recognition.
 <figure markdown="span">
 ![Blue bars](../assets/screens/widget-spectrum.webp){ loading=lazy }
 <figcaption>Spectrum</figcaption>
+</figure>
+<figure markdown="span">
+![Blue-green glowing segments with frequencies below](../assets/screens/widget-vfd.webp){ loading=lazy }
+<figcaption>Hi-fi display</figcaption>
 </figure>
 <figure markdown="span">
 ![A glowing sound wave](../assets/screens/widget-waveform.webp){ loading=lazy }

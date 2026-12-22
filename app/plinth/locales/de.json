@@ -1,4 +1,10 @@
 {
+ "Bass": "Bass",
+ "How strongly deep notes show in the spectrum. Lower it if the bass covers everything else.": "Wie stark tiefe Töne im Spektrum zu sehen sind. Kleiner stellen, wenn der Bass alles andere überdeckt.",
+ "Hi-fi display": "HiFi-Anzeige",
+ "Blue-green": "Blaugrün",
+ "Top segments in red": "Obere Segmente rot",
+ "Frequencies below": "Frequenzen darunter",
  " (still learning)": " (lernt noch)",
  "\"enabled\" (true/false) expected": "„enabled“ (true/false) erwartet",
  "\"enabled\" must be true or false": "„enabled“ muss true oder false sein",

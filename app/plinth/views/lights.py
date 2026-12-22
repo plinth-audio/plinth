@@ -170,7 +170,7 @@ class LightsView(View):
         b = twinkle
         if playing and mode != "calm":
             st = beat.TRACKER.state()
-            bass = float(np.mean(frame.bands[: max(1, len(frame.bands) // 8)])) if len(frame.bands) else 0.0
+            bass = frame.bass
             self._slow += (bass - self._slow) * min(1.0, dt / 1.0)
             kick = bass - self._slow > 0.1
             if kick and not self._was_kick:
