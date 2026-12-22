@@ -17,6 +17,15 @@ clocks when it is quiet. If you like, it also recognizes the song and shows titl
 [![Docs](https://img.shields.io/github/actions/workflow/status/plinth-audio/plinth/docs.yml?branch=main&label=docs)](https://plinth-audio.github.io/plinth/)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE.md)
 
+You set everything up in the browser, on a phone or a computer. In the layout editor you arrange widgets on the
+display and see the result live:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screens/web-editor-dark.webp">
+    <img src="docs/assets/screens/web-editor-light.webp" alt="The layout editor in the browser: layouts at the top, the live display in the middle, widgets below, layers and settings on the right" width="800">
+  </picture>
+</p>
 
 This repository contains the **software** that runs on the stand (a Raspberry Pi Zero 2 W):
 

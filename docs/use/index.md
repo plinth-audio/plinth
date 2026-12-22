@@ -39,6 +39,13 @@ The settings have four areas at the top:
 
 A dot next to an area means something is waiting for you there, for example an update.
 
+<div class="screens" markdown>
+![The Display area on a computer: live picture of the display, the song playing now and the list of views](../assets/screens/web-display-light.webp#only-light){ .screen }
+![The Display area on a computer: live picture of the display, the song playing now and the list of views](../assets/screens/web-display-dark.webp#only-dark){ .screen }
+![The same area on a phone](../assets/screens/web-phone-light.webp#only-light){ .screen .phone }
+![The same area on a phone](../assets/screens/web-phone-dark.webp#only-dark){ .screen .phone }
+</div>
+
 ## Language
 
 plinth speaks English and German. Choose the language under **System → Language**. It applies to the web

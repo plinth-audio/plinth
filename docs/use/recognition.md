@@ -55,6 +55,9 @@ internet and without asking the service. This way you run into Shazam's limits l
 
 You find it under **Music → Library**.
 
+![The library: a table of songs with cover, artist, how much is learned and how often each was recognized](../assets/screens/web-library-light.webp#only-light){ .screen }
+![The library: a table of songs with cover, artist, how much is learned and how often each was recognized](../assets/screens/web-library-dark.webp#only-dark){ .screen }
+
 - A song gets **more complete every time it plays**. It only learns what it has heard, and only parts without
   talking and without pauses. The blue bar under each song shows which parts it already knows.
 - The table shows how much of each song is learned, how often it was recognized again and when it was added.

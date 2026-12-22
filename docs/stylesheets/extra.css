@@ -3,3 +3,16 @@
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
+
+/* Screenshots of the web interface (tools/screenshots.py). The colour scheme decides which one is shown. */
+.md-typeset .screen { border: 1px solid var(--md-default-fg-color--lightest); border-radius: 10px; }
+.md-typeset .screen.phone { width: 100%; max-width: 260px; }
+.md-typeset .screens > p { display: flex; gap: 16px; align-items: flex-start; }
+.md-typeset .screens .screen { flex: 2.6 1 0; min-width: 0; }
+.md-typeset .screens .screen.phone { flex: 1 1 0; }
+
+/* Pictures of the display (1920 × 480), two next to each other */
+.md-typeset .displays { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 1.2em 0; }
+.md-typeset .displays figure { width: auto; margin: 0; }
+.md-typeset .displays img { display: block; width: 100%; aspect-ratio: 4; border-radius: 6px; }
+.md-typeset .displays figcaption { margin: 6px 0 0; max-width: none; font-style: normal; }

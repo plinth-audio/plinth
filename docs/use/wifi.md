@@ -19,6 +19,10 @@ Then:
 2. A **setup page** opens on your phone by itself. If it doesn't, open `http://10.42.0.1` in the browser.
 3. **Choose your Wi-Fi** and enter its password. A network that doesn't show its name goes under
    **Other network (hidden)**. Below the list you can change the country, if it's wrong.
+
+    ![The setup page on a phone: a list of networks and a field for the Wi-Fi password](../assets/screens/web-wifi-light.webp#only-light){ .screen .phone }
+    ![The setup page on a phone: a list of networks and a field for the Wi-Fi password](../assets/screens/web-wifi-dark.webp#only-dark){ .screen .phone }
+
 4. Tap **Connect**. Your phone loses the connection to the stand now and goes back to your usual Wi-Fi.
 5. The display shows whether it worked:
     - **Connected:** the display shows the stand's address, for example `http://plinth.local`, with a QR code.

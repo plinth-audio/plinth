@@ -19,6 +19,9 @@ Under **Display → Views** you see the list of views.
 
 Open a view and choose **Edit layout**. The editor fills the whole screen.
 
+![The layout editor: layouts at the top, the live display in the middle, the widget bar below, layers and settings on the right](../assets/screens/web-editor-light.webp#only-light){ .screen }
+![The layout editor: layouts at the top, the live display in the middle, the widget bar below, layers and settings on the right](../assets/screens/web-editor-dark.webp#only-dark){ .screen }
+
 1. In the middle you see the display. The picture is real: while the editor is open, the stand shows exactly what
    you are editing.
 2. **Add a widget:** tap it in the widget bar below. It goes into a free spot. On a computer you can also drag it

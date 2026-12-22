@@ -65,6 +65,16 @@ The interface has no UI library. Settings controls are built from the schemas th
 (`SettingField.vue`) – that is why widgets and plugins never need web code. Texts are English in the source and
 translated with `tr()` from `web/app/locales/de.json`.
 
+## Pictures for the documentation
+
+`tools/screenshots.py` takes the pictures of the web interface and the widgets in this documentation. It starts the
+app with made-up songs and a test signal and photographs it with Chrome. Run it again when the interface changes:
+
+```bash
+.venv/bin/python tools/screenshots.py                    # everything → docs/assets/screens/
+.venv/bin/python tools/screenshots.py --only web         # web interface only (or: widgets)
+```
+
 ## On a real stand
 
 From your computer, in the repository folder:

@@ -19,6 +19,45 @@ These react to what the microphones hear. They work without song recognition.
 | **Spectrogram** | The notes over time as colour – deep notes at the bottom, new sound on the right (or from top to bottom). Quiet parts are transparent, so it fits well under the cover and title. |
 | **Beat and tempo** | Pulses with the beat and shows the tempo in **BPM** (beats per minute) – as a ring, four dots or a flash across the whole area. It needs a few seconds after a song starts. With calm music without a clear beat, or while people talk, it shows "–". |
 
+<div class="displays" markdown>
+<figure markdown="span">
+![Blue bars](../assets/screens/widget-spectrum.webp){ loading=lazy }
+<figcaption>Spectrum</figcaption>
+</figure>
+<figure markdown="span">
+![A glowing sound wave](../assets/screens/widget-waveform.webp){ loading=lazy }
+<figcaption>Waveform</figcaption>
+</figure>
+<figure markdown="span">
+![A glowing curve with echoes](../assets/screens/widget-glow.webp){ loading=lazy }
+<figcaption>Glow line</figcaption>
+</figure>
+<figure markdown="span">
+![Two needle meters on a warm yellow background](../assets/screens/widget-vu.webp){ loading=lazy }
+<figcaption>VU meter</figcaption>
+</figure>
+<figure markdown="span">
+![Soft blue northern lights](../assets/screens/widget-ambient.webp){ loading=lazy }
+<figcaption>Ambient light (northern lights)</figcaption>
+</figure>
+<figure markdown="span">
+![The loudness of the song so far, with a line for now](../assets/screens/widget-timeline.webp){ loading=lazy }
+<figcaption>Song history</figcaption>
+</figure>
+<figure markdown="span">
+![A record with tonearm, next to it the title and a spectrum](../assets/screens/widget-turntable.webp){ loading=lazy }
+<figcaption>Turntable, with title and spectrum</figcaption>
+</figure>
+<figure markdown="span">
+![The notes of the last minute as colours](../assets/screens/widget-spectrogram.webp){ loading=lazy }
+<figcaption>Spectrogram</figcaption>
+</figure>
+<figure markdown="span">
+![A ring with 120 BPM](../assets/screens/widget-beat.webp){ loading=lazy }
+<figcaption>Beat and tempo</figcaption>
+</figure>
+</div>
+
 ## Song
 
 These need [song recognition](recognition.md).
@@ -33,6 +72,29 @@ These need [song recognition](recognition.md).
 | **Record shelf** | Your most recently recognized records as spines on a shelf. Now and then one slides out and shows its cover. |
 | **Listening stats** | How much music played this week (or in 30 days), one bar per day, and your most played artists. Listening time is counted even without song recognition. |
 | **Discogs collection** | The covers of your record collection – see [Your record collection](discogs.md). |
+
+<div class="displays" markdown>
+<figure markdown="span">
+![A cover, next to it title, artist, progress and a spectrum](../assets/screens/widget-cover-title.webp){ loading=lazy }
+<figcaption>Cover, title, progress and spectrum</figcaption>
+</figure>
+<figure markdown="span">
+![Two rows of covers](../assets/screens/widget-mosaic.webp){ loading=lazy }
+<figcaption>Album mosaic</figcaption>
+</figure>
+<figure markdown="span">
+![Record spines on a shelf, one record is pulled out](../assets/screens/widget-shelf.webp){ loading=lazy }
+<figcaption>Record shelf</figcaption>
+</figure>
+<figure markdown="span">
+![Listening time, one bar per day and the most played artists](../assets/screens/widget-stats.webp){ loading=lazy }
+<figcaption>Listening stats</figcaption>
+</figure>
+<figure markdown="span">
+![A cover with artist, title and year](../assets/screens/widget-discogs.webp){ loading=lazy }
+<figcaption>Discogs collection</figcaption>
+</figure>
+</div>
 
 As a colour you can choose **From the cover** almost everywhere: the colour then adapts to every song.
 
@@ -51,6 +113,37 @@ As a colour you can choose **From the cover** almost everywhere: the colour then
 | **Background** | A colour or a gradient. In a gradient, tap the bar to add a colour stop and drag stops to move them; each stop has a colour and an opacity, so the gradient can fade out to transparent. Direction: to the right, downwards, diagonal or round. |
 | **Notification** | Appears briefly on a new song or when the microphone is switched on or off – see [Notifications](views.md#notifications). |
 | **Indicator** | Small circles showing the state of the stand: microphone (muted), song recognition (searching, paused, error), update available, Wi-Fi (weak or gone), power supply (too weak) and temperature. Shown **only when something is wrong** (default) or **always**, in traffic-light colours or the colour of the view. |
+
+<div class="displays" markdown>
+<figure markdown="span">
+![Time and date](../assets/screens/widget-clock.webp){ loading=lazy }
+<figcaption>Clock</figcaption>
+</figure>
+<figure markdown="span">
+![An orange flip clock](../assets/screens/widget-flipclock.webp){ loading=lazy }
+<figcaption>Flip clock</figcaption>
+</figure>
+<figure markdown="span">
+![The time in words](../assets/screens/widget-wordclock.webp){ loading=lazy }
+<figcaption>Word clock</figcaption>
+</figure>
+<figure markdown="span">
+![Soft amber blobs](../assets/screens/widget-lava.webp){ loading=lazy }
+<figcaption>Lava lamp</figcaption>
+</figure>
+<figure markdown="span">
+![Drops in front of the word clock](../assets/screens/widget-rain.webp){ loading=lazy }
+<figcaption>Raindrops over the word clock</figcaption>
+</figure>
+<figure markdown="span">
+![A clock with snow and coloured lamps](../assets/screens/widget-snow.webp){ loading=lazy }
+<figcaption>Clock with snowfall and fairy lights</figcaption>
+</figure>
+<figure markdown="span">
+![Flames below a string of warm lamps](../assets/screens/widget-fire.webp){ loading=lazy }
+<figcaption>Fireplace with fairy lights</figcaption>
+</figure>
+</div>
 
 !!! tip "Templates for calm moments"
     Under **+ Add view** you find templates such as "Calm clock", "Flip clock", "Word clock", "Rain on the

@@ -16,7 +16,7 @@ It runs on a **Raspberry Pi Zero 2 W** (Raspberry Pi OS Lite 64-bit, Debian 13).
 | `setup.sh`, `deploy.sh` | Set up / update a Pi (repeatable); deploy from a computer via rsync |
 | `launcher.py` | Starts the current version, falls back to the previous one, safe mode |
 | `release/build.py` | Builds the release package (used by `.github/workflows/release.yml`) |
-| `tools/` | Measurement and tuning tools (levels, speech detection, song change) |
+| `tools/` | Measurement and tuning tools (levels, speech detection, song change); `screenshots.py` retakes the pictures in the docs |
 | `docs/`, `mkdocs.yml` | Documentation website (MkDocs Material → GitHub Pages): `use/` for users, `build/` for builders, `extend/` for developers |
 
 Related repos: `plinth-audio/plinth-hardware` (enclosure), `plinth-audio/plinth-plugins` (plugin catalog, e.g. ShazamIO).

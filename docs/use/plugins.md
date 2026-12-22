@@ -12,6 +12,9 @@ The easiest way: under **Plugins → Catalog** you find reviewed plugins. **Inst
 
 When there is a new version, the catalog shows "Update" – tap **Update to …** once.
 
+![The Plugins area with the catalog open: ShazamIO, official, with an Install button](../assets/screens/web-plugins-light.webp#only-light){ .screen }
+![The Plugins area with the catalog open: ShazamIO, official, with an Install button](../assets/screens/web-plugins-dark.webp#only-dark){ .screen }
+
 ## From a file
 
 Widgets and recognition services that others (or you) have built also come as a file ending in **.zip** or
