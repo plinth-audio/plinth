@@ -72,12 +72,14 @@ class SpectrogramWidget(View):
     def draw(self, surf: pygame.Surface, frame: Frame, dt: float):
         np.maximum(self._acc, frame.bands, out=self._acc)
         self._acc_t += dt
-        while self._acc_t >= self.step:                          # new column(s)
-            self._acc_t -= self.step
-            self.buf[:-1] = self.buf[1:]
-            self.buf[-1] = self._acc
+        k = int(self._acc_t / self.step)                         # new columns
+        if k:
+            self._acc_t -= k * self.step
+            k = min(k, self.cols)
+            self.buf[:-k] = self.buf[k:].copy()
+            self.buf[-k:] = self._acc         # short time span: one frame fills several columns, none stays empty
             self._acc[:] = 0
-            self._new += 1
+            self._new += k
         if self._dirty or self._img is None or self._new >= self.cols:
             self._dirty, self._new = False, 0
             self._img = pygame.Surface((self.w, self.h), pygame.SRCALPHA)

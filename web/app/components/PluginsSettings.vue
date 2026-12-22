@@ -91,10 +91,10 @@ function finishJob() {
     return
   }
   const r = j.result!
-  const names = r.effects.map(e => `„${e.name}“`).join(', ')
+  const names = r.effects.map(e => quoted(e.name)).join(', ')
   let text = r.replaced ? tr('{name} updated.', { name: r.plugin.name }) : tr('{name} installed.', { name: r.plugin.name })
   if (r.added.length) text += ` ${tr('New view {names} is now running on the display.', { names })}`
-  if (r.recognizers.length) text += ` ${tr('Recognition service {names} can be chosen under "Music recognition".', { names: r.recognizers.map(x => `„${x.name}“`).join(', ') })}`
+  if (r.recognizers.length) text += ` ${tr('Recognition service {names} can be chosen under "Music recognition".', { names: r.recognizers.map(x => quoted(x.name)).join(', ') })}`
   message.value = {
     ok: true,
     text,
@@ -248,7 +248,7 @@ const effectNames = (p: PluginInfo) => p.effects.map(e => e.name).join(', ')
       >
         <div class="label">
           <span v-if="uploading" role="status" aria-live="polite">
-            „{{ uploading }}“: {{ job?.step || tr('checking …') }}
+            {{ quoted(uploading) }}: {{ job?.step || tr('checking …') }}
           </span>
           <template v-else>
             <span>{{ data.plugins.length ? tr('Add another plugin') : tr('Add your own widgets') }}</span>

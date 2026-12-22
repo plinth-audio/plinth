@@ -447,7 +447,7 @@ watch(slot, (s) => { if (!s) emit('close') })
                   @keydown.escape.stop="renaming = false"
                 >
               </template>
-              <template v-else><strong>„{{ trName(layout.name) }}“</strong> {{ tr('shown for') }}</template>
+              <template v-else><strong>{{ quoted(trName(layout.name)) }}</strong> {{ tr('shown for') }}</template>
             </span>
             <div class="chips-row" role="group" :aria-label="tr('States for {name}', { name: trName(layout.name) })">
               <button

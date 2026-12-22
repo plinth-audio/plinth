@@ -45,7 +45,7 @@ WIDGETS = {
     "vu": ("vu", "bernstein", {}, 4),
     "ambient": ("ambient", "ozean", {"ambient": {"style": "aurora", "brightness": 100}}, 5),
     "turntable": ("tpl:turntable", "cover", {}, 6),
-    "spectrogram": ("spectrogram", "bernstein", {"spectrogram": {"span": "60"}}, 62),
+    "spectrogram": ("spectrogram", "bernstein", {}, 22),
     "beat": ("beat", "ozean", {}, 12),
     "timeline": ("timeline", "cover", {}, 5),
     "cover-title": ("tpl:cover_spectrum", "cover", {}, 5),

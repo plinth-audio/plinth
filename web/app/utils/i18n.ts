@@ -28,6 +28,11 @@ export function trName(name: string): string {
   return lang.value === 'en' ? name : (standCatalog.value[name] ?? name)
 }
 
+// a name in the quotation marks of the current language
+export function quoted(name: string): string {
+  return lang.value === 'de' ? `„${name}“` : `“${name}”`
+}
+
 // for dates and numbers
 export function locale(): string {
   return lang.value === 'de' ? 'de-DE' : 'en-GB'
