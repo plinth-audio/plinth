@@ -60,6 +60,7 @@ nav:
       - Assemble the stand: build/assembly.md
       - Dimensions: build/dimensions.md
       - Install the software: build/software.md
+      - Use an I2S microphone: build/i2s-microphone.md
   - Extend:
       - Overview: extend/index.md
       - Write a widget: extend/widgets.md
