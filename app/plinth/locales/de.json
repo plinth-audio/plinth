@@ -685,5 +685,13 @@
  "\"Recognize by sound\" must be on or off": "„Am Klang erkennen“ muss an oder aus sein",
  "Nothing found: no view (subclass of View), no recognition service (subclass of Recognizer) and no title source (subclass of TrackSource), each with an id": "Nichts gefunden: keine Ansicht (Unterklasse von View), kein Erkennungsdienst (Unterklasse von Recognizer) und keine Titelquelle (Unterklasse von TrackSource), jeweils mit id",
  "Not installed: the title source \"{name}\" does not start ({e}).": "Nicht installiert: Die Titelquelle „{name}“ startet nicht ({e}).",
- "Title source": "Titelquelle"
+ "Title source": "Titelquelle",
+ "LED ticker": "LED-Laufschrift",
+ "Text to show": "Dein Text",
+ "Up to 200 characters": "Bis zu 200 Zeichen",
+ "One colour": "Eine Farbe",
+ "Rainbow": "Regenbogen",
+ "Gradient from top to bottom": "Verlauf von oben nach unten",
+ "Show unlit dots": "Dunkle Punkte zeigen",
+ "Enter your text in the web interface": "Gib deinen Text in der Weboberfläche ein"
 }

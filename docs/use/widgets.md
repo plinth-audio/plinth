@@ -110,6 +110,7 @@ As a colour you can choose **From the cover** almost everywhere: the colour then
 | **Clock** | A calm clock with date. |
 | **Flip clock** | A retro clock with flaps that flip over every minute. Housing on or off, in your own colour; dark or light flaps. |
 | **Word clock** | The time in words: "It’s just after half past ten". The German version can say "Viertel nach zehn" or "viertel elf". |
+| **LED ticker** | Your own text runs across the display like on an LED sign, always as tall as the widget. Large, medium or small dots, slow to fast, in one colour, a gradient or rainbow colours. |
 | **Lava lamp** | Soft blobs rising and sinking slowly – a little faster with music. |
 | **Raindrops** | Drops on a window pane that can lie on top of other widgets (template "Rain on the window": the word clock behind wet glass). |
 | **Snowfall** | Flakes fall over everything below, and snow settles at the bottom. As a **snow globe** the snow mostly lies at the bottom and is stirred up by every new song (or every few minutes). |
@@ -127,6 +128,10 @@ As a colour you can choose **From the cover** almost everywhere: the colour then
 <figure markdown="span">
 ![An orange flip clock](../assets/screens/widget-flipclock.webp){ loading=lazy }
 <figcaption>Flip clock</figcaption>
+</figure>
+<figure markdown="span">
+![Glowing dots forming the word VINYL](../assets/screens/widget-ledtext.webp){ loading=lazy }
+<figcaption>LED ticker</figcaption>
 </figure>
 <figure markdown="span">
 ![The time in words](../assets/screens/widget-wordclock.webp){ loading=lazy }
@@ -151,6 +156,6 @@ As a colour you can choose **From the cover** almost everywhere: the colour then
 </div>
 
 !!! tip "Templates for calm moments"
-    Under **+ Add view** you find templates such as "Calm clock", "Flip clock", "Word clock", "Rain on the
-    window", "Lava lamp", "Listening stats", "Record shelf", and for the winter "Winter evening", "Fireplace" and
+    Under **+ Add view** you find templates such as "Calm clock", "Flip clock", "Word clock", "LED ticker",
+    "Rain on the window", "Lava lamp", "Listening stats", "Record shelf", and for the winter "Winter evening", "Fireplace" and
     "Snow globe".

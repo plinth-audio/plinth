@@ -31,7 +31,7 @@ plinth is a do-it-yourself project. You print the enclosure on a 3D printer, put
 
 - **Visualizations that react to sound** – spectrum, hi-fi display, waveform, VU meters, glow line, spectrogram, beat and tempo,
   turntable, ambient light, and more. Everything works without song recognition.
-- **Calm displays for quiet moments** – clocks, a flip clock, a word clock, a lava lamp, raindrops, a fireplace,
+- **Calm displays for quiet moments** – clocks, a flip clock, a word clock, an LED ticker with your own text, a lava lamp, raindrops, a fireplace,
   your record collection.
 - **Your own layouts** – arrange widgets on the display in your browser and see the result live on the stand.
   Show something different when a song is recognized, when it is quiet or when the microphone is off.

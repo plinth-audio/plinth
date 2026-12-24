@@ -5,6 +5,7 @@ const props = defineProps<{ type: string, size?: number }>()
 const PATHS: Record<string, string> = {
   spectrum: 'M5 22V14M10 22V6M15 22V10M20 22V4M25 22V16',
   vfd: 'M5 23h3M5 18h3M5 13h3M12.5 23h3M12.5 18h3M12.5 13h3M12.5 8h3M20 23h3M20 18h3',
+  ledtext: 'M4 8v.01M9 8v.01M14 8v.01M4 14v.01M9 14v.01M14 14v.01M19 14v.01M24 14v.01M4 20v.01M14 20v.01M24 20v.01M24 8v.01',
   waveform: 'M2 14c2.5 0 2.5-8 5-8s2.5 16 5 16 2.5-12 5-12 2.5 8 5 8 2.5-4 4-4',
   vu: 'M4 19a10 10 0 0 1 20 0M14 19l5-8',
   cover: 'M7 4h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM14 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',

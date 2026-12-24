@@ -56,6 +56,7 @@ WIDGETS = {
     "discogs": ("discogs", "weiss", {"discogs": {"style": "cover"}}, 6),
     "clock": ("clock", "weiss", {}, 4),
     "flipclock": ("flipclock", "weiss", {}, 4),
+    "ledtext": ("ledtext", "weiss", {"ledtext": {"text": "VINYL", "mode": "gradient"}}, 2.5),
     "wordclock": ("wordclock", "weiss", {}, 4),
     "lava": ("lava", "bernstein", {}, 6),
     "rain": ("tpl:rainclock", "weiss", {}, 12),
