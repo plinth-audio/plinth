@@ -115,6 +115,7 @@ As a colour you can choose **From the cover** almost everywhere: the colour then
 | **Raindrops** | Drops on a window pane that can lie on top of other widgets (template "Rain on the window": the word clock behind wet glass). |
 | **Snowfall** | Flakes fall over everything below, and snow settles at the bottom. As a **snow globe** the snow mostly lies at the bottom and is stirred up by every new song (or every few minutes). |
 | **Fairy lights** | Colourful or white lamps at the top of the display. Without music they twinkle calmly, with music they blink with the beat. |
+| **Christmas village** | A snowy village at night with a lit Christmas tree and a snowman. Snow falls, shooting stars flash across the sky, and every few minutes Father Christmas flies by with his sleigh. You choose how often. |
 | **Fireplace** | Flames with rising sparks that flare up with music. Also as a blue gas flame. |
 | **Background** | A colour or a gradient. In a gradient, tap the bar to add a colour stop and drag stops to move them; each stop has a colour and an opacity, so the gradient can fade out to transparent. Direction: to the right, downwards, diagonal or round. |
 | **Notification** | Appears briefly on a new song or when the microphone is switched on or off – see [Notifications](views.md#notifications). |
@@ -150,6 +151,10 @@ As a colour you can choose **From the cover** almost everywhere: the colour then
 <figcaption>Clock with snowfall and fairy lights</figcaption>
 </figure>
 <figure markdown="span">
+![Snowy village at night, Father Christmas crosses the sky with his sleigh](../assets/screens/widget-xmas.webp){ loading=lazy }
+<figcaption>Christmas village</figcaption>
+</figure>
+<figure markdown="span">
 ![Flames below a string of warm lamps](../assets/screens/widget-fire.webp){ loading=lazy }
 <figcaption>Fireplace with fairy lights</figcaption>
 </figure>
@@ -157,5 +162,5 @@ As a colour you can choose **From the cover** almost everywhere: the colour then
 
 !!! tip "Templates for calm moments"
     Under **+ Add view** you find templates such as "Calm clock", "Flip clock", "Word clock", "LED ticker",
-    "Rain on the window", "Lava lamp", "Listening stats", "Record shelf", and for the winter "Winter evening", "Fireplace" and
-    "Snow globe".
+    "Rain on the window", "Lava lamp", "Listening stats", "Record shelf", and for the winter "Winter evening",
+    "Christmas village", "Fireplace" and "Snow globe".

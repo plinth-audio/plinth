@@ -61,6 +61,7 @@ WIDGETS = {
     "lava": ("lava", "bernstein", {}, 6),
     "rain": ("tpl:rainclock", "weiss", {}, 12),
     "snow": ("tpl:christmas", "weiss", {}, 12),
+    "xmas": ("xmas", "weiss", {}, 21),
     "fire": ("tpl:fireplace", "weiss", {}, 8),
 }
 

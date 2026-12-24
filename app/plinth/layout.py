@@ -178,6 +178,7 @@ TEMPLATES: dict[str, dict] = {
                      "layouts": [_l(STANDARD, [], _w("discogs", 0, 0, 24, 6, style="band"))]},
     "flipclock": {"name": "Flip clock", "palette": "weiss", "layouts": [_l(STANDARD, [], _w("flipclock", 0, 0, 24, 6))]},
     "ledtext": {"name": "LED ticker", "palette": "weiss", "layouts": [_l(STANDARD, [], _w("ledtext", 0, 0, 24, 6))]},
+    "xmas": {"name": "Christmas village", "palette": "weiss", "layouts": [_l(STANDARD, [], _w("xmas", 0, 0, 24, 6))]},
 }
 
 
