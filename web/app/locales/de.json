@@ -466,5 +466,20 @@
  "Resting – the title comes from {name}.": "Pausiert – der Titel kommt von {name}.",
  "Resting – recognizing by sound is switched off above.": "Pausiert – die Erkennung am Klang ist oben ausgeschaltet.",
  "Title source: {name}": "Titelquelle: {name}",
- "Title source {names} can be chosen under \"Music recognition\".": "Titelquelle {names} ist unter „Musikerkennung“ wählbar."
+ "Title source {names} can be chosen under \"Music recognition\".": "Titelquelle {names} ist unter „Musikerkennung“ wählbar.",
+ "Listening log": "Hörprotokoll",
+ "Since the last download": "Seit dem letzten Mal",
+ "Last 7 days": "Letzte 7 Tage",
+ "Last 30 days": "Letzte 30 Tage",
+ "Everything": "Alles",
+ "The listening log could not be loaded.": "Das Hörprotokoll konnte nicht geladen werden.",
+ "The download did not work.": "Das Herunterladen hat nicht geklappt.",
+ "No new songs since the last download.": "Keine neuen Lieder seit dem letzten Herunterladen.",
+ "No songs yet.": "Noch keine Lieder.",
+ "{n} played only briefly": "{n} nur kurz gespielt",
+ "The recognized songs as a file. You can check it on your computer and then submit it to Last.fm or your own server with a scrobbling tool. The stand itself sends nothing.": "Die erkannten Lieder als Datei. Du kannst sie am Computer prüfen und dann mit einem Scrobble-Programm zu Last.fm oder auf deinen eigenen Server übertragen. Der Ständer selbst sendet nichts.",
+ "Period": "Zeitraum",
+ "Include streamed songs": "Gestreamte Lieder mitnehmen",
+ "Songs whose title came from the speaker. Leave this off if your streaming service already scrobbles them, otherwise they count twice.": "Lieder, deren Titel vom Lautsprecher kam. Lass das aus, wenn dein Streamingdienst sie schon scrobbelt, sonst zählen sie doppelt.",
+ "Download": "Herunterladen"
 }

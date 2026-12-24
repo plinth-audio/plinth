@@ -89,7 +89,7 @@ const templates = computed(() => (state.value?.templates ?? []).filter(t => t.av
 // areas of the page – the address #area or #section (e.g. #software) selects the area
 const TABS = [
   { id: 'display', name: 'Display', parts: ['display', 'views'] },
-  { id: 'music', name: 'Music', parts: ['music', 'recognition', 'library', 'discogs'] },
+  { id: 'music', name: 'Music', parts: ['music', 'recognition', 'library', 'log', 'discogs'] },
   { id: 'plugins', name: 'Plugins', parts: ['plugins', 'catalog'] },
   { id: 'system', name: 'System', parts: ['system', 'language', 'sound', 'software', 'access'] },
 ] as const
@@ -295,6 +295,9 @@ watch(() => settings.value?.globals.language as string | undefined, (l) => {
 
         <h2>{{ tr('Library') }}</h2>
         <LibrarySettings />
+
+        <h2>{{ tr('Listening log') }}</h2>
+        <ListeningLog />
 
         <h2>Discogs</h2>
         <DiscogsSettings />

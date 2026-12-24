@@ -93,3 +93,23 @@ You find it under **Music → Library**.
 - If the stand only knows part of a song, it checks the position in the song once with the service – choruses
   repeat, and the progress would be wrong otherwise.
 - The switch at the top turns learning and recognizing off. It only works while a recognition service is chosen.
+
+## Listening log: scrobble your records
+
+The stand writes down which songs it recognized. You can download this list as a file and submit it to
+[Last.fm](https://www.last.fm) or your own server. The stand itself sends nothing and needs no account for this.
+
+1. Under **Music → Listening log**, choose the **Period**. "Since the last download" only contains what is new.
+2. Tap **Download**. You get a file ending in `.scrobbler.log`, the same format that music players with Rockbox write.
+3. If a song was recognized wrongly, open the file in a text editor and delete its line.
+4. Submit the file with a tool that reads this format, for example
+   [rb-scrobbler](https://github.com/jeselnik/rb-scrobbler) on your computer. The times in the file are in UTC, so
+   if the tool asks for a time offset, use 0.
+
+- A song counts as **listened** (`L`) when at least half of it or 4 minutes played. Otherwise, or if the song is
+  no longer than 30 seconds, it is marked as skipped (`S`), and the tools leave it out.
+- The song playing right now is not included yet. It comes with the next download.
+- **Include streamed songs** adds songs whose title came from the speaker. Leave it off if your streaming service
+  already scrobbles them, otherwise they count twice.
+- Last.fm does not accept songs that were played too long ago, so it is best to submit every week or two.
+- The stand keeps the last 5000 songs.

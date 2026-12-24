@@ -68,7 +68,7 @@ the microphone is on, and hands over the spectrum.
   the library first.
 - **Title sources** (`tracksource.py`) – a plugin asks a player in the network (e.g. Sonos) what is playing, in its
   own thread. While the player reports a title, recognition by sound rests; otherwise it takes over.
-- **Other sources** – `history.py` (recently recognized songs), `listening.py` (listening time per day),
+- **Other sources** – `history.py` (recently recognized songs), `listening.py` (listening time per day, scrobble log),
   `discogs.py` (the user's record collection), `loudness.py` (level history).
 
 ## Plugins

@@ -89,6 +89,11 @@ Music recognition (recognition.py), all with login. Off until someone picks a se
   GET    /api/recognition/source/choices   ?for=id&key=setting → [{value, label}] (e.g. rooms in the network)
   POST   /api/recognition/now          recognize now (if music is playing)
   GET    /api/recognition/cover        cover of the current track (?id=cover_id only for the cache)
+
+Listening log (listening.py), all with login:
+  GET    /api/listening                ?span=new|7d|30d|all&streamed=0|1 → {listened, skipped, exported, first, until}
+  GET    /api/listening/log            the same query and &until= → file in the format ".scrobbler.log"
+  POST   /api/listening/exported       {"until": time}   downloaded up to this song ("new" starts after it)
 The live channel carries the current state under status.recognition ({"state", "message", "track", "track_version"}).
 
 A live channel whose session becomes invalid (logged out, password changed) is closed within 2 s with code 4401.
@@ -627,6 +632,38 @@ class WebServer(threading.Thread):
         COLLECTION.sync_now()
         return web.json_response(COLLECTION.info())
 
+    # ---------- scrobble log ----------
+    def _log_query(self, request) -> dict:
+        span = request.query.get("span", "new")
+        return {"span": span if span in ("new", "7d", "30d", "all") else "new",
+                "streamed": request.query.get("streamed", "0") == "1"}
+
+    async def get_listening(self, request):
+        """?span=new|7d|30d|all&streamed=0|1 – what the download would contain"""
+        from .listening import LOG
+        return web.json_response(LOG.scrobble_info(**self._log_query(request)))
+
+    async def get_listening_log(self, request):
+        """The log as a file, same query plus &until= (from get_listening)"""
+        from .listening import LOG
+        try:
+            until = float(request.query["until"]) if "until" in request.query else None
+        except ValueError:
+            return self._error("Invalid query")
+        text = LOG.scrobble_log(**self._log_query(request), until=until)
+        return web.Response(body=text.encode(), content_type="text/plain", charset="utf-8",
+                            headers={"Content-Disposition": 'attachment; filename="plinth.scrobbler.log"',
+                                     "Cache-Control": "no-store"})
+
+    async def post_listening_exported(self, request):
+        from .listening import LOG
+        body = await self._json(request)
+        until = body.get("until") if isinstance(body, dict) else None
+        if not isinstance(until, (int, float)) or isinstance(until, bool) or not 0 <= until < 1e11:
+            return self._error("until: time expected")
+        await asyncio.get_running_loop().run_in_executor(None, LOG.mark_exported, until)
+        return web.json_response({"exported": LOG.exported})
+
     # ---------- library ----------
     async def get_library(self, request):
         """?q=&filter=all|complete|partial|never|recognized&sort=added|title|artist|album|learned|hits|last_hit
@@ -771,6 +808,9 @@ class WebServer(threading.Thread):
             r.add_get("/api/recognition/source/choices", self.get_source_choices)
             r.add_post("/api/recognition/now", self.post_recognition_now)
             r.add_get("/api/recognition/cover", self.get_cover)
+            r.add_get("/api/listening", self.get_listening)
+            r.add_get("/api/listening/log", self.get_listening_log)
+            r.add_post("/api/listening/exported", self.post_listening_exported)
             r.add_get("/api/library", self.get_library)
             r.add_delete("/api/library", self.delete_library)
             r.add_delete("/api/library/{sid}", self.delete_library_song)

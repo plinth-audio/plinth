@@ -696,11 +696,13 @@ class RecognitionService(threading.Thread):
             return
         self.track = track
         self.track_version += 1
-        if track is not None and track.source != "preview":
+        from .listening import LOG as LISTENING
+        if track is None:
+            LISTENING.add(None)
+        elif track.source != "preview":
             from .history import HISTORY
             HISTORY.add(track)                    # for the album mosaic
-            from .listening import LOG as LISTENING
-            LISTENING.add(track)                  # for the listening stats
+            LISTENING.add(track, stream=track.source in self.source_classes)     # listening stats, scrobble log
 
     def _get_recognizer(self) -> Recognizer | None:
         cls = self.classes.get(self.config["service"])
