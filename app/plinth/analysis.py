@@ -22,6 +22,7 @@ class Frame:
 
 FMIN, FMAX = 40.0, 16000.0     # range of the spectrum bands in Hz
 BASS_DB = -6.0                 # default of the setting "Bass"
+CONTRAST_EXP = 2.0             # setting "Contrast" at 100 % → exponent 1 + 2 = 3 on the bar height
 LEAD_DB = 4.0                  # the loudest band counts at most this much more than the loudest quarter of all bands
 
 
@@ -71,11 +72,13 @@ class Analyzer:
         tilt_db_per_oct: float = 3.0,  # lifts the highs (music falls off towards the top)
         silence_db: float = -60.0,     # below this counts as silence
         bass_db: float = BASS_DB,      # weight of the bass in the picture
+        contrast: float = 0.0,         # 0 … 100 %: 0 = height linear in dB, more = loud bands stand out
     ):
         self.n_fft = n_fft
         self.range_db = range_db
         self.silence_db = silence_db
         self.bass_db = bass_db
+        self.contrast = contrast
         self.window = np.hanning(n_fft).astype(np.float32)
         self._norm = 4.0 / float(self.window.sum()) ** 2   # full-scale sine → 0 dB
 
@@ -130,6 +133,8 @@ class Analyzer:
         loud = float(np.partition(shown, -self._loud)[-self._loud:].mean())
         ref_db = self._gain.update(-55.0 if silent else min(float(shown.max()), loud + LEAD_DB), dt)
         target = np.clip((shown - (ref_db - self.range_db)) / self.range_db, 0.0, 1.0)
+        if self.contrast > 0:     # full height stays full height, everything below shrinks
+            target = target ** (1.0 + CONTRAST_EXP * self.contrast / 100.0)
         if silent:
             target[:] = 0.0
 

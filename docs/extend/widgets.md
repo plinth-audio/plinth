@@ -71,7 +71,7 @@ real panel is done by the app.
 
 | Field | Content |
 |---|---|
-| `bands` | numpy array: spectrum in logarithmic bands from 40 Hz to 16 kHz, values 0 … 1, smoothed, with automatic gain and the user's **Bass** setting |
+| `bands` | numpy array: spectrum in logarithmic bands from 40 Hz to 16 kHz, values 0 … 1, smoothed, with automatic gain and the user's **Bass** and **Contrast** settings |
 | `bass` | level of the bass, 0 … 1, independent of the **Bass** setting – use this for anything that pulses with the bass. On stands older than v0.1.3 it does not exist: `getattr(frame, "bass", 0.0)` |
 | `peaks` | peak marks per band, 0 … 1 |
 | `samples` | the last 4096 raw samples, mono, −1 … 1 |

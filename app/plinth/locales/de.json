@@ -1,6 +1,7 @@
 {
  "Bass": "Bass",
  "How strongly deep notes show in the spectrum. Lower it if the bass covers everything else.": "Wie stark tiefe Töne im Spektrum zu sehen sind. Kleiner stellen, wenn der Bass alles andere überdeckt.",
+ "Higher = the loudest notes stand out, quiet ones step back. 0 = off.": "Höher = die lautesten Töne stechen hervor, leise treten zurück. 0 = aus.",
  "Hi-fi display": "HiFi-Anzeige",
  "Blue-green": "Blaugrün",
  "Top segments in red": "Obere Segmente rot",

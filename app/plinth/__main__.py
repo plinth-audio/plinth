@@ -207,7 +207,7 @@ def main():
 
     analyzer = Analyzer(args.samplerate, bands=args.bands,
                         range_db=store.globals["range_db"], silence_db=store.globals["silence_db"],
-                        bass_db=store.globals["bass_db"])
+                        bass_db=store.globals["bass_db"], contrast=store.globals["contrast"])
 
     # ---------- views (each list entry is a layout made of widgets) ----------
     from .layout import STATES, SlotRenderer, TEMPLATES, resolve
@@ -453,6 +453,7 @@ def main():
             analyzer.range_db = store.globals["range_db"]
             analyzer.silence_db = store.globals["silence_db"]
             analyzer.bass_db = store.globals["bass_db"]
+            analyzer.contrast = store.globals["contrast"]
             idle = False              # deliberate operation ends idle …
             quiet_for = 0.0           # … and restarts the waiting time
 
