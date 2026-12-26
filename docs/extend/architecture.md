@@ -59,7 +59,9 @@ the microphone is on, and hands over the spectrum.
   (`songchange.py`: timbre, harmony and rhythm, each compared short-term against long-term), shortly before and
   right at the calculated end of a song, and otherwise at the chosen interval.
 - **Conversation** (`speech.py`) – detects talking at the stand from the envelope in the voice range. Services
-  that send audio are not asked while people talk.
+  that send audio are not asked while people talk. Voices near the stand cover quieter music, so `MusicHold`
+  remembers a recognized song (10 minutes) or a stretch of sound without talking (3 minutes): until then, talking
+  does not lead to idle, and the search goes on. Fingerprint services are asked when little is being said.
 - **Limits** – per-service quotas (`min_interval`, `min_spacing`), growing pauses after misses and errors, and
   `retry_after` for rate limits.
 - **Library** (`fingerprint.py`, `library.py`) – landmark fingerprints in SQLite

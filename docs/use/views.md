@@ -62,7 +62,7 @@ A view can have several **layouts**. Which one is shown depends on what is going
 | State | When |
 |---|---|
 | **Microphone muted** | The microphone is switched off with the left button. |
-| **Idle** | For a while only silence, background noise or conversation. How long "a while" is, you set in the editor under **Idle after** (applies to all views, 0 = never). |
+| **Idle** | For a while only silence, background noise or conversation without music. If music was playing shortly before, the stand waits a few minutes longer while people talk. How long "a while" is, you set in the editor under **Idle after** (applies to all views, 0 = never). |
 | **Song recognized** | Music is playing and song recognition knows the title. |
 | **Song not recognized** | Music is playing, but the title is not known – also when recognition is off. |
 

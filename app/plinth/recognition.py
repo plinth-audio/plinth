@@ -47,7 +47,8 @@ import numpy as np
 
 from .palettes import Palette
 from .songchange import ChangeDetector
-from .speech import SpeechDetector
+from .library import MIN_RATIO, MIN_SCORE
+from .speech import MusicHold, SpeechDetector
 from .settings import Setting
 from .tracksource import NowPlaying, SourceError, SourceWorker, TrackSource  # noqa: F401 – also for plugins
 
@@ -63,14 +64,28 @@ MISS_WAITS = (10.0, 20.0, 40.0)   # s minimum spacing after 1, 2, ≥ 3 misses i
 WINDOW, WINDOW_MAX = 300.0, 6     # at most 6 requests in 5 min, whatever the reason (except "manual")
 # own library (library.py): learns along with recognized songs, is asked before the service
 LEARN_SECONDS = 10.0       # chunk size when learning
-LIB_SPACING = 3.0          # s between two library lookups
+LIB_SPACING = 2.0          # s between two library lookups
 LIB_SEARCH_EVERY = 8.0     # s: while music plays without a recognized title, search the library this often (costs nothing)
 LIB_SURE_COVERAGE = 0.9   # only when this much of the song is learned is the position from the library considered certain
 LIB_POS_TOLERANCE = 6.0    # s: if the position for the same song differs more, it is probably a repeat within the song
+# close misses add up: the same song at the same place in searches of different sound
+NEAR_SCORE = 8             # points that count as a close miss
+NEAR_APART = 7.0           # s between two of them (otherwise it is mostly the same sound twice)
+NEAR_WITHIN = 45.0         # s: older ones no longer count
+NEAR_OFFSET = 0.3          # s: the computed start of the song may differ by this much
 LEARN_FROM_LOCAL = 25      # only keep learning from own matches with this many points (otherwise errors grow)
 DEBUG_CHANGE = bool(os.environ.get("PLINTH_DEBUG_SONGCHANGE"))   # print the sound distance every 2 s
 CHANGE_TRIES = 2
-SPEECH_CLEAR = 45.0        # s of conversation only → then counts as "no music" after all (title goes after CLEAR_AFTER)
+SPEECH_CLEAR = 45.0        # s of conversation only → then counts as "no music" after all (title goes after CLEAR_AFTER),
+                           # unless music was playing shortly before (speech.MusicHold)
+TALK_EVERY = 120.0         # s: conversation only, no sign of music: fingerprint services still listen this often
+# Conversation in the snippet: the chance of a match depends strongly on how much of it the voices cover (mixed
+# recordings, voices 14–23 dB louder: the calmest quarter of the moments matches 2–3 times as often as the average)
+TALK_BUSY = 0.35           # calm enough at this share of voices …
+TALK_CALM = 20             # … or when it is among the calmest … % of the last minute
+TALK_PATIENCE = 40.0       # wait at most this many s for it
+LIB_TALK_EVERY = 3.0       # s: during conversation search the library more often, to catch the calm moments
+TALK_TITLE = 360.0         # s: title without a known end, not confirmed for this long during conversation → gone
 END_HIDE = 12.0            # s after the computed end of the song without a new match → hide the title
 VERIFY_BEFORE = 20.0       # s before the computed end of the song, check once more (other version/skipping)
 
@@ -353,6 +368,11 @@ class RecognitionService(threading.Thread):
         self._speech = SpeechDetector(int(getattr(source, "samplerate", 48000) or 48000))
         self.speech = False                   # is mostly talking going on right now? (speech.py)
         self._speech_for = 0.0
+        self._hold = MusicHold()              # music probably still playing under the conversation?
+        self._confirmed = 0.0                 # monotonic: last match for the shown title
+        self._calm_wait = self._calm_seen = 0.0   # monotonic: waiting for a calm moment since / last checked
+        self._busy: deque[tuple] = deque(maxlen=240)  # (time, share of voices in the last 10 s) during conversation
+        self._near: deque[tuple] = deque(maxlen=12)   # close misses of the library: (time, song, start, points)
         self._after_speech = False            # conversation just over → treat the music after it like a new piece
         self._last_speech = -1e9              # monotonic: last heard speech (or something speech-like)
         self._song_end = 0.0                  # monotonic: the song ends here according to the service (0 = unknown)
@@ -591,6 +611,11 @@ class RecognitionService(threading.Thread):
         self._wake.set()
         self.worker.wake()
 
+    @property
+    def music_likely(self) -> bool:
+        """Music is probably playing, even if only conversation can be made out right now (for the idle state)."""
+        return self._hold.active
+
     def request_now(self):
         self._force = True
         self._wake.set()
@@ -617,11 +642,15 @@ class RecognitionService(threading.Thread):
         elif self.speech:
             self.speech = False
             self._speech.reset()
+        if active:
+            self._hold.update(silent, self.speech or self._speech.looks_like, dt)
+        else:
+            self._hold.reset()
         if self.speech:
             # Conversation counts as sound (no pause, the title stays), the sound-based detection rests. Very long
             # conversation only means: no more music → then counts as silence (the title goes).
             self._speech_for += dt
-            if self._speech_for > SPEECH_CLEAR:
+            if self._speech_for > SPEECH_CLEAR and not self._hold.active:
                 self.quiet_for += dt
                 self.music_for = 0.0
             else:
@@ -802,7 +831,8 @@ class RecognitionService(threading.Thread):
                 self._song_start = 0.0
             if self._after_speech and not self.speech:
                 self._after_speech = False
-                if not (fp_only and self._speech_found) and not self._song_start:
+                known = self.track is not None and self._song_end > now      # still the same song: no hurry
+                if not (fp_only and self._speech_found) and not known and not self._song_start:
                     self._song_start, self._tries = max(now, self._last_speech), 0
             if self._song_end and now >= self._song_end and not self._song_start:
                 self.log("Recognition: the song should be over now – new song")
@@ -811,6 +841,8 @@ class RecognitionService(threading.Thread):
                 self._forget_end()
             if self._ended_at and self.track is not None and now - self._ended_at > END_HIDE:
                 self.log("Recognition: the song is over, the next one not recognized yet – title hidden")
+                self._sound_result(None)
+            if self.speech and fp_only and self.track is not None and not self._song_end and now - self._confirmed > TALK_TITLE:
                 self._sound_result(None)
             if self.track is None:
                 self._ended_at = 0.0
@@ -823,12 +855,16 @@ class RecognitionService(threading.Thread):
             heard = now - self._song_start if self._song_start else 0.0
             lib_on = bool(self.config.get("library", True))
             local_only = False
+            talk = now - self._last_speech < full        # conversation in a full snippet
+            if talk:
+                self._busy.append((now, self._speech.busy(full)))
             if self._force:
                 length, need = full, 1.0
             elif self._song_start:
-                # 1st attempt with a short snippet, 2nd with the full one; then the normal interval
+                # 1st attempt with a short snippet, 2nd with the full one; then the normal interval.
+                # Conversation in it: a short one would hardly contain any music
                 length = min(full, heard)
-                if heard < (first if self._tries == 0 else full):
+                if heard < (first if self._tries == 0 and not (talk and fp_only) else full):
                     continue
                 need = 1.0
             elif verify and self.music_for >= full:
@@ -836,8 +872,11 @@ class RecognitionService(threading.Thread):
             elif self.music_for >= full and now - last_request >= interval:
                 length, need = full, BURST - 0.01          # routine: only with a full budget
             elif lib_on and self.track is None and self.music_for >= first \
-                    and now - self._lib_last >= LIB_SEARCH_EVERY:
+                    and now - self._lib_last >= (LIB_TALK_EVERY if talk else LIB_SEARCH_EVERY):
                 length, need, local_only = min(full, self.music_for), 0.0, True   # library only
+            elif self.speech and fp_only and self.music_for == 0 and self._speech_for >= full \
+                    and now - last_request >= max(interval, TALK_EVERY):
+                length, need = full, BURST - 0.01          # conversation for a long time: is there music under it?
             else:
                 continue
             clean = now - self._last_speech        # no conversation for this long
@@ -850,10 +889,12 @@ class RecognitionService(threading.Thread):
                     if self.state != "speech":
                         self.state, self.message = "speech", ""
                     continue
-            talk = now - self._last_speech < length     # conversation in the snippet (only with fingerprint services)
+            talk = clean < length                  # conversation in the snippet (only with fingerprint services)
             local = None
             check_pos = verify and self._check_position
-            if lib_on and not self._force and not check_pos and (not local_only or now - self._lib_last >= LIB_SPACING):
+            if lib_on and not self._force and not check_pos:
+                if now - self._lib_last < LIB_SPACING:
+                    continue
                 self._lib_last = now
                 local = self._ask_library(length)
             if local is None and local_only:
@@ -874,6 +915,14 @@ class RecognitionService(threading.Thread):
                         self.log(f"Recognition: already {len(sent)} requests in 5 min – next one at the earliest in "
                                  f"{WINDOW - (now - sent[0]):.0f} s")
                     continue
+                # Voices cover the music: use the few requests for moments in which little is said
+                if talk and not self._force:
+                    if now - self._calm_seen > 5.0:      # not the same wait any more
+                        self._calm_wait = now
+                    self._calm_seen = now
+                    if not self._calm() and now - self._calm_wait < TALK_PATIENCE:
+                        continue
+            self._calm_seen = 0.0
 
             forced, self._force = self._force, False
             event = bool(self._song_start)
@@ -951,6 +1000,10 @@ class RecognitionService(threading.Thread):
             misses = 0
             self._song_start = 0.0
             self._ended_at = 0.0
+            self._confirmed = now
+            self._hold.match()                 # music is playing, even if only voices can be made out
+            self.quiet_for = 0.0
+            self._near.clear()
             if self.speech:
                 self._speech_found = True
             self.state, self.message = "found", ""
@@ -1006,6 +1059,8 @@ class RecognitionService(threading.Thread):
             return None
         took = time.monotonic() - t0
         if r is None:
+            r = self._add_up(t0)
+        if r is None:
             best = self.library.last_best
             if best and best[1] >= 8:                 # close miss: record it for debugging
                 self.log(f"Library: no certain match (best song \"{best[0]}\" {best[1]} points, "
@@ -1017,6 +1072,32 @@ class RecognitionService(threading.Thread):
         self.log(f"Library: {track.artist} – {track.title} at {_mmss(pos)} "
                  f"({score} points, next best song {second}, {1000 * took:.0f} ms)")
         return track, took
+
+    def _calm(self) -> bool:
+        """Is little being said right now, compared with the last minute?"""
+        t, busy = self._busy[-1]
+        last = [b for s, b in self._busy if t - s <= 60.0]
+        return busy <= TALK_BUSY or (len(last) >= 20 and busy <= np.percentile(last, TALK_CALM))
+
+    def _add_up(self, heard_at: float):
+        """Close misses (voices over the music): one alone proves nothing, but the same song at the matching place in
+        different sound does. → like library.lookup, or None."""
+        near = self.library.last_near
+        if near is None or near[2] < NEAR_SCORE or near[2] < MIN_RATIO * near[3]:
+            return None
+        sid, pos, score, second = near
+        start = heard_at - pos
+        total, last = score, heard_at
+        for t, s, st, sc in reversed(self._near):
+            if heard_at - t > NEAR_WITHIN:
+                break
+            if s == sid and abs(st - start) <= NEAR_OFFSET and last - t >= NEAR_APART:
+                total, last = total + sc, t
+        self._near.append((heard_at, sid, start, score))
+        if last == heard_at or total < MIN_SCORE:
+            return None
+        track = self.library.confirm(sid, pos)
+        return None if track is None else (track, pos, score, second)
 
     def _start_learning(self, now: float, found: Track):
         """After a match with a known position, learn the song along (while it plays)."""

@@ -43,6 +43,7 @@ class SongLibrary:
         self._lock = threading.RLock()
         self.changed = 0                        # counts up with every change (for the web interface)
         self.last_best: tuple | None = None     # (title, points, second-best points) of the last search
+        self.last_near: tuple | None = None     # (song id, position, points, second-best points) of the last search
 
     # ---------- database ----------
     @property
@@ -144,7 +145,7 @@ class SongLibrary:
     # ---------- recognizing ----------
     def _lookup(self, audio: np.ndarray, sr: int, pre=None):
         """→ (Track, position in s at the end of the snippet, points, second-best points) or None."""
-        self.last_best = None
+        self.last_best = self.last_near = None
         codes, ts = pre if pre is not None else fp.fingerprint(audio, sr)
         if len(codes) == 0:
             return None
@@ -165,14 +166,18 @@ class SongLibrary:
         second = res[1][0] if len(res) > 1 else 0
         title = self.db.execute("SELECT title FROM songs WHERE id = ?", (sid,)).fetchone()
         self.last_best = (title[0] if title else "?", score, second)
-        if score < MIN_SCORE or score < MIN_RATIO * second:
-            return None
         n_cols = (len(fp.to_sr(audio, sr)) - fp.N_FFT) // fp.HOP + 1
         position = (off + n_cols) / fp.FPS
-        db.execute("UPDATE songs SET hits = hits + 1, last_hit = ? WHERE id = ?", (time.time(), sid))
-        db.commit()
+        self.last_near = (sid, position, score, second)
+        if score < MIN_SCORE or score < MIN_RATIO * second:
+            return None
+        return self._hit(sid, position), position, score, second
+
+    def _hit(self, sid: int, position: float):
+        self.db.execute("UPDATE songs SET hits = hits + 1, last_hit = ? WHERE id = ?", (time.time(), sid))
+        self.db.commit()
         self.changed += 1
-        return self._track(sid, position), position, score, second
+        return self._track(sid, position)
 
     # ---------- from outside (with lock) ----------
     def song_id(self, track, source: str = "") -> int:
@@ -192,6 +197,13 @@ class SongLibrary:
         pre = fp.fingerprint(audio, sr)
         with self._lock:
             return self._lookup(audio, sr, pre)
+
+    def confirm(self, sid: int, position: float):
+        """Several close misses in a row add up to a match (recognition.py) → Track, or None if deleted meanwhile."""
+        with self._lock:
+            if self.db.execute("SELECT 1 FROM songs WHERE id = ?", (sid,)).fetchone() is None:
+                return None
+            return self._hit(sid, position)
 
     def stats(self) -> dict:
         with self._lock:

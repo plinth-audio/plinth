@@ -13,8 +13,9 @@ switch it on. Everything else works just the same without it.
    never when the microphone is off.
 
 Services that send real audio also wait while people are talking at the stand – the title shown stays until then.
-Shazam only sends a fingerprint from which no voice can be heard, so it recognizes a new song even during a
-conversation.
+Shazam only sends a fingerprint from which no voice can be heard, so it can recognize a new song even during a
+conversation. The stand waits for a moment in which little is being said. If the voices are much louder than the
+music, it can still take a while or fail – then turn the music up a little or move the stand closer to the speaker.
 
 ### ShazamIO
 

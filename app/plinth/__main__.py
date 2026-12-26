@@ -378,8 +378,9 @@ def main():
     seen_editor = None
     idle = False                      # state "idle": only silence, noise or conversation for a while
     quiet_for = loud_for = no_signal_for = muted_for = 0.0
-    from .speech import SpeechDetector
+    from .speech import MusicHold, SpeechDetector
     own_speech = SpeechDetector(args.samplerate)   # detect speech when the music recognition doesn't
+    own_hold = MusicHold()                         # … and whether music is probably still playing under it
     talking = False
     state = "no_track"
     show_info = False
@@ -491,13 +492,17 @@ def main():
         beat.TRACKER.muted = mic_state == "off"
         loudness.LOG.add(now, frame.level_db if mic_state != "off" else loudness.FLOOR_DB, dt)   # song history
 
-        # idle: after a while of only silence, background noise or conversation; music (> 1 s) ends it
+        # idle: after a while of only silence, background noise or conversation without music; music (> 1 s) ends it
         if recognition.config["service"] != "off" and mic_state != "off":
             talking = recognition.speech          # the recognition evaluates speech anyway
+            over_music = recognition.music_likely
         else:
             talking = mic_state != "off" and own_speech.update(analyzer.power, dt)
-        quiet = frame.silent or talking
-        listening.LOG.feed(mic_state != "off" and not quiet, dt)      # listening time for the listening stats
+            over_music = own_hold.update(frame.silent or mic_state == "off", talking or own_speech.looks_like, dt)
+        quiet = frame.silent or (talking and not over_music)      # talking over music is not idle
+        # listening time for the listening stats: during conversation only when the song is known
+        listening.LOG.feed(mic_state != "off" and not frame.silent
+                           and (not talking or recognition.track is not None), dt)
         quiet_for = quiet_for + dt if quiet else 0.0
         loud_for = 0.0 if quiet else loud_for + dt
         idle_after = store.globals["idle_after"]

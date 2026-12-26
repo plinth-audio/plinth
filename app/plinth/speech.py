@@ -17,6 +17,8 @@ Tuning: tools/speech_tune.py (made-up speech/singing/music, WAV files or microph
 """
 from __future__ import annotations
 
+from collections import deque
+
 import numpy as np
 
 RATE = 20.0            # Hz, envelope in the voice range
@@ -38,6 +40,46 @@ RULES = ((9.0, 0.85),     # clearly varying and almost only the voice range
 ON_AFTER = 2.0         # s of continuous speech until it counts
 OFF_AFTER = 2.5        # s without speech until it no longer counts
 
+# Talking *over* music that is quieter than the voices looks like talking alone (MusicHold below)
+HOLD_MATCH = 600.0     # s: a song was recognized → music is assumed for this long, even if only talking is heard
+HOLD_CLEAN = 180.0     # s: the same after sound without any talking …
+CLEAN_FOR = 8.0        # … that lasted this long
+HOLD_SILENCE = 12.0    # s of silence: the music is off
+BUSY_DB = 8.0          # a moment this far above the quiet moments counts as "somebody is speaking"
+
+
+class MusicHold:
+    """Is music probably still playing while people talk? Voices close to the stand cover the music, then the sound
+    alone does not tell. So it remembers: a recognized song or a stretch of sound without talking means music, for
+    a while – until it gets silent."""
+
+    def __init__(self):
+        self.left = 0.0            # s for which music is still assumed
+        self._clean = self._silent = 0.0
+        self._matched = False      # set by the recognition thread, picked up by update() in the display thread
+
+    @property
+    def active(self) -> bool:
+        return self.left > 0
+
+    def match(self):
+        self._matched = True
+
+    def reset(self):
+        self.left = self._clean = self._silent = 0.0
+
+    def update(self, silent: bool, talking: bool, dt: float) -> bool:
+        self.left = max(0.0, self.left - dt)
+        if self._matched:
+            self._matched, self.left = False, HOLD_MATCH
+        self._silent = self._silent + dt if silent else 0.0
+        self._clean = 0.0 if silent or talking else self._clean + dt
+        if self._silent > HOLD_SILENCE:
+            self.left = 0.0
+        elif self._clean >= CLEAN_FOR:
+            self.left = max(self.left, HOLD_CLEAN)
+        return self.active
+
 
 class SpeechDetector:
     def __init__(self, samplerate: int = 48000):
@@ -47,6 +89,7 @@ class SpeechDetector:
 
     def reset(self):
         self._env: list[float] = []
+        self._long: deque[float] = deque(maxlen=int(12 * RATE))     # the same envelope over 12 s, for busy()
         self._share: list[float] = []
         self._acc = self._acc_share = 0.0
         self._acc_n = 0
@@ -68,6 +111,13 @@ class SpeechDetector:
         f = self.features
         return (f"gaps {f['gaps']:.2f} ({f['runs']:.0f}×), variation {f['variation']:.1f} dB, "
                 f"syllable rate {f['syllable rate']:.2f}, voice share {f['voice share']:.2f}")
+
+    def busy(self, seconds: float) -> float:
+        """How much of the last `seconds` is covered by voices (0–1)? Only meaningful while people are talking."""
+        env = np.array(self._long.copy())
+        if len(env) < 20:
+            return 0.0
+        return float(np.mean(env[-int(seconds * RATE):] > np.percentile(env, 15) + BUSY_DB))
 
     def _evaluate(self) -> bool:
         env = np.asarray(self._env)
@@ -106,6 +156,7 @@ class SpeechDetector:
         while self._t >= step:
             n = max(1, self._acc_n)
             self._env.append(10 * np.log10(self._acc / n + 1e-15))
+            self._long.append(self._env[-1])
             self._share.append(self._acc_share / n)
             self._t -= step
             if self._acc_n:
