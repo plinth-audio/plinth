@@ -2,7 +2,9 @@
 
 Flow (see docs/use/wifi.md):
   online      connected (Wi-Fi or cable) – nothing to show
-  waiting     not connected yet; after GRACE_BOOT s (at startup) or GRACE_LOST s (connection lost) → hotspot
+  waiting     not connected yet; after GRACE_BOOT s (at startup) or GRACE_LOST s (connection lost) → hotspot.
+              Before that the stand connects by itself (RECONNECT_AT): after a hiccup of the Wi-Fi chip
+              NetworkManager may believe the password is wrong and never try again
   hotspot     own network "plinth-XXXX" with a fixed password; the display shows name, password and a QR code,
               phones open the setup page by themselves (every name resolves to the stand, setup.sh)
   connecting  the person chose a network on the setup page; the hotspot closes (one radio only)
@@ -11,8 +13,8 @@ After a failed attempt the hotspot opens again with the reason. If the stand kno
 hotspot for HOTSPOT_RETRY s, it closes the hotspot and tries the known networks again (router was off, the stand
 was moved back …).
 
-Everything that needs root goes through the helper (system/plinth-helper: wifi-scan, wifi-connect, hotspot-start,
-hotspot-stop, wifi-country). Without NetworkManager (Mac, development) the flow is simulated:
+Everything that needs root goes through the helper (system/plinth-helper: wifi-scan, wifi-connect, wifi-reconnect,
+hotspot-start, hotspot-stop, wifi-country). Without NetworkManager (Mac, development) the flow is simulated:
 PLINTH_WIFI_SIM=offline starts like a stand without Wi-Fi, a password starting with "wrong" fails.
 """
 from __future__ import annotations
@@ -31,6 +33,7 @@ from .system import HELPER, _read, _run
 
 GRACE_BOOT = 60.0          # s without a connection after startup before the hotspot opens
 GRACE_LOST = 180.0         # s after losing an existing connection (router restart …)
+RECONNECT_AT = (15.0, 50.0, 100.0, 150.0)    # s offline at which the stand connects to a known network itself
 HOTSPOT_RETRY = 600.0      # s of an unused hotspot before known networks are tried again
 SHOW_CONNECTED = 600.0     # s the display shows the address after a successful setup
 HOTSPOT_NET = ipaddress.ip_network("10.42.0.0/24")
@@ -63,6 +66,7 @@ class WifiManager(threading.Thread):
         self.forced = False                     # setup started by hand (web interface, later: buttons)
         self._since = time.monotonic()          # start of the current state
         self._offline_since: float | None = time.monotonic()
+        self._reconnects = 0                    # attempts since the connection was lost
         self._was_online = False
         self._used_at = 0.0                     # last request of a phone in the hotspot
         self._request: dict | None = None
@@ -194,6 +198,18 @@ class WifiManager(threading.Thread):
                 return True
         return False
 
+    def _reconnect(self, offline: float):
+        """Connect to a known network when NetworkManager has given up (it is left alone while it is trying)."""
+        due = sum(offline >= t for t in RECONNECT_AT)
+        if self.simulated or due <= self._reconnects:
+            return
+        self._reconnects = due
+        out = _run(["nmcli", "-t", "-f", "TYPE,STATE", "dev"], timeout=5) or ""
+        if "wifi:disconnected" not in out.splitlines() or not self._known():
+            return
+        code, msg = self._helper("wifi-reconnect", timeout=45)
+        print("Wi-Fi: connection lost – " + ("connected again" if code == 0 else f"reconnecting failed: {msg}"))
+
     def _known(self) -> list[str]:
         if self.simulated:
             return ["Home Wi-Fi"] if self._sim_online or self._was_online else []
@@ -287,6 +303,7 @@ class WifiManager(threading.Thread):
                         if self.simulated:
                             self._sim_online = self._was_online
                         self._offline_since = now
+                        self._reconnects = 0
                         self._set("waiting")
                     continue
                 online = self._online()
@@ -299,11 +316,15 @@ class WifiManager(threading.Thread):
                     continue
                 if self._offline_since is None:
                     self._offline_since = now
+                    self._reconnects = 0
                 if self.state in ("online", "connected"):
                     self._set("waiting")
                 grace = GRACE_LOST if self._was_online else GRACE_BOOT
                 if os.environ.get("PLINTH_WIFI_SIM") == "offline":
                     grace = 5.0
+                self._reconnect(now - self._offline_since)
+                if self._online():
+                    continue
                 if now - self._offline_since > grace:
                     print(f"Wi-Fi: no connection for {grace:.0f} s – opening the setup hotspot")
                     self._open_hotspot()

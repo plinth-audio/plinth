@@ -79,6 +79,17 @@ case "${1:-}" in
     nmcli con down plinth-hotspot >/dev/null 2>&1 || true
     nmcli con delete plinth-hotspot >/dev/null 2>&1 || true
     nmcli dev set wlan0 autoconnect yes 2>/dev/null || true ;;
+  wifi-reconnect)
+    # connect to a known network again, the one used last first (at most two)
+    rfkill unblock wifi 2>/dev/null || true
+    nmcli radio wifi on 2>/dev/null || true
+    out="no known network"; tries=0
+    while IFS=: read -r _ uuid; do
+      [ "$(nmcli -e no -g 802-11-wireless.mode con show uuid "$uuid")" = ap ] && continue
+      [ $((tries += 1)) -le 2 ] || break
+      out=$(nmcli --wait 18 con up uuid "$uuid" ifname wlan0 2>&1 </dev/null) && exit 0
+    done < <(nmcli -t -f TIMESTAMP,UUID,TYPE con show | sed -n 's/:802-11-wireless$//p' | sort -t: -k1,1nr)
+    echo "$out" >&2; exit 1 ;;
   wifi-connect)
     # stdin: line 1 SSID, line 2 password (empty = open network), line 3 "1" for a hidden network.
     # Written as a keyfile (root only): the password never appears in a command line.
@@ -124,5 +135,6 @@ case "${1:-}" in
     esac ;;
   *)
     echo "Usage: $0 reboot | poweroff | hostname NAME | splash-language LANG | splash-quit |" \
-         "system-apply | wifi-scan | wifi-country CC | hotspot-start | hotspot-stop | wifi-connect" >&2; exit 2 ;;
+         "system-apply | wifi-scan | wifi-country CC | hotspot-start | hotspot-stop | wifi-connect |" \
+         "wifi-reconnect" >&2; exit 2 ;;
 esac

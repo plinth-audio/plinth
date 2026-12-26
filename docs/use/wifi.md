@@ -45,7 +45,7 @@ Or in the web interface: **System → Wi-Fi → Change network** (tap twice to c
 and opens its own Wi-Fi. Then follow the steps above.
 
 The stand also opens its own Wi-Fi when your usual network is gone for longer than three minutes (new router,
-you moved). If nobody uses it for ten minutes, the stand tries its known networks again – after a power cut
+you moved). Before that it tries several times to connect again by itself. If nobody uses it for ten minutes, the stand tries its known networks again – after a power cut
 of the router it finds its way back by itself.
 
 !!! note "When does it happen?"
