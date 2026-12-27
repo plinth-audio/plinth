@@ -6,6 +6,14 @@ You do this once. Afterwards everything – settings and updates – happens in 
     Right now the first installation needs a computer and a few commands in a terminal. A ready-made SD card
     image that needs no terminal at all is planned.
 
+!!! warning "Which Raspberry Pi?"
+    plinth is built for and tested on the **Raspberry Pi Zero 2 W**. It needs a 64-bit model:
+
+    - **Raspberry Pi 3, 4 and 5** are 64-bit too, but not tested by us, and they do not fit the current case.
+    - **Raspberry Pi 2 and the first Zero / Zero W** are not supported. Most Pi 2 boards and all first-generation
+      Zeros are 32-bit only, so the 64-bit system does not start on them. On a 32-bit system the Shazam plugin
+      cannot be installed, and the rest is untested.
+
 ## 1. Prepare the SD card
 
 Use the [Raspberry Pi Imager](https://www.raspberrypi.com/software/) on your computer:

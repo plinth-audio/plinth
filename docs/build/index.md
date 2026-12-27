@@ -14,7 +14,7 @@ together.
 
 | Part | Notes |
 |---|---|
-| Raspberry Pi Zero 2 W (or WH) | The WH version has the pin header already soldered on. Without it, use a solder-free press-fit header. |
+| Raspberry Pi Zero 2 W (or WH) | The "2" matters: the first Zero is not supported, see [Which Raspberry Pi?](software.md). The WH version has the pin header already soldered on. Without it, use a solder-free press-fit header. |
 | microSD card, 16 GB or more | A fast card (A1/A2) makes starting quicker. |
 | 8.8″ bar display 1920 × 480 with HDMI driver board | Tested: Elecrow DIS88240P (HannStar HSD088IPW1 panel, driver board HDMI-HSD088-V12 with a Mini-HDMI socket, USB-C power). |
 | 2 × Mini-HDMI adapter and short ribbon cable | From the Pi to the driver board – **both have a Mini-HDMI socket** (e.g. Waveshare Mini-HDMI adapters with 20 cm FFC). |
