@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://plinth-audio.github.io/plinth/
+    about: Parts list, assembly, installation and everyday use

@@ -1,0 +1,44 @@
+name: Problem
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out passwords, Wi-Fi names and other private details – issues are public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Photos and screenshots help.
+    validations:
+      required: true
+  - type: dropdown
+    id: pi
+    attributes:
+      label: Raspberry Pi model
+      options:
+        - Pi Zero 2 W / WH
+        - Pi 3
+        - Pi 4
+        - Pi 5
+        - Pi 2, first Zero or older
+        - None yet / not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: plinth version
+      description: In the web interface under System → Software. Leave it empty if the installation did not get that far.
+      placeholder: 0.1.6
+  - type: input
+    id: hardware
+    attributes:
+      label: Display and microphone
+      description: Only if you use different parts than in the parts list.
+  - type: textarea
+    id: log
+    attributes:
+      label: Error message or log
+      description: If you have one. You do not need to go looking for it.
+      render: text

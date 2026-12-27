@@ -1,0 +1,24 @@
+name: Question
+description: You are stuck or want to know something before you build
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: Please leave out passwords, Wi-Fi names and other private details – issues are public.
+    validations:
+      required: true
+  - type: dropdown
+    id: pi
+    attributes:
+      label: Raspberry Pi model
+      options:
+        - Pi Zero 2 W / WH
+        - Pi 3
+        - Pi 4
+        - Pi 5
+        - Pi 2, first Zero or older
+        - None yet / not sure
+    validations:
+      required: true
