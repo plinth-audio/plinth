@@ -11,6 +11,7 @@ into sound. Runs in its own thread with its own small analysis: the display is o
 from __future__ import annotations
 
 import collections
+import math
 import socket
 import struct
 import threading
@@ -33,19 +34,26 @@ BEAT_DB = 6.0
 PACKET = struct.Struct("<6s2xffBx16B2xff")
 
 
+def _db(power: float) -> float:
+    return 10 * math.log10(power + 1e-12)
+
+
 class WledSound:
     """Turns audio samples into the values WLED effects expect."""
 
     def __init__(self, samplerate: int = 48000, silence_db: float = -60.0):
         self.silence_db = silence_db
         self.silent = True
-        self._window = np.hanning(N_FFT)
-        self._norm = 4.0 / float(self._window.sum()) ** 2          # full-scale sine → 0 dB
+        window = np.hanning(N_FFT)
+        self._window = (window * 2.0 / window.sum()).astype(np.float32)      # full-scale sine → 0 dB
         self._freqs = np.fft.rfftfreq(N_FFT, 1.0 / samplerate)
         idx = np.searchsorted(self._freqs, EDGES)
         self._lo, self._hi = idx[:-1], np.maximum(idx[1:], idx[:-1] + 1)
         centers = np.sqrt(np.array(EDGES[:-1], float) * np.array(EDGES[1:], float))
         self._tilt = 3.0 * np.log2(centers / 1000.0)               # music falls off towards the top
+        self._width = (self._hi - self._lo).astype(float)
+        self._first, self._last = int(self._lo[0]), int(self._hi[-1])
+        self._cuts = self._lo - self._first
         self._recent = int(samplerate / RATE * 1.5)
         self._gain = AutoGain(-40.0, -55.0)
         self._volume_gain = AutoGain(-35.0, -55.0)
@@ -55,9 +63,11 @@ class WledSound:
         self._since_beat = 1.0
 
     def packet(self, samples: np.ndarray, dt: float) -> bytes:
-        x = samples[-N_FFT:].mean(axis=1).astype(np.float64)
-        level_db = 10 * np.log10(np.mean(x ** 2) + 1e-12)
-        self.silent = bool(level_db < self.silence_db)
+        # Few numpy calls and plain Python for single numbers: every millisecond here is missing for the display.
+        x = samples[-N_FFT:, 0] + samples[-N_FFT:, 1]
+        x *= 0.5
+        level_db = _db(float(x.dot(x)) / len(x))
+        self.silent = level_db < self.silence_db
         self._since_beat += dt
         if self.silent:
             self._channels[:] = 0.0
@@ -67,28 +77,33 @@ class WledSound:
             self._volume_gain.update(-55.0, dt)
             return self._pack(0.0, False, 0.0, 1.0)
 
-        power = np.abs(np.fft.rfft(x * self._window)) ** 2 * self._norm
-        csum = np.concatenate(([0.0], np.cumsum(power)))
-        db = 10 * np.log10((csum[self._hi] - csum[self._lo]) / (self._hi - self._lo) + 1e-12) + self._tilt
-        ref_db = self._gain.update(float(db.max()), dt)
+        spectrum = np.fft.rfft(x * self._window)[self._first:self._last]
+        power = spectrum.real ** 2 + spectrum.imag ** 2
+        db = 10 * np.log10(np.add.reduceat(power, self._cuts) / self._width + 1e-12) + self._tilt
+        loudest = float(db.max())
+        ref_db = self._gain.update(loudest, dt)
         # like WLED's own "square root" scale: −12 dB = half as high
-        height = np.clip((10 ** ((db - ref_db) / 40) - FLOOR) / (1 - FLOOR), 0.0, 1.0)
-        self._channels = np.maximum(height, self._channels * np.exp(-dt / 0.12))
+        height = (10 ** ((db - ref_db) / 40) - FLOOR) / (1 - FLOOR)
+        self._channels *= math.exp(-dt / 0.12)
+        np.minimum(np.maximum(height, self._channels), 1.0, out=self._channels)
 
         # volume: 128 = as loud as the music has been in the last seconds
-        now_db = 10 * np.log10(np.mean(x[-self._recent:] ** 2) + 1e-12)
+        now = x[-self._recent:]
+        now_db = _db(float(now.dot(now)) / len(now))
         volume = min(255.0, 128.0 * 10 ** ((now_db - self._volume_gain.update(now_db, dt)) / 20))
-        self._smooth += (volume - self._smooth) * (1 - np.exp(-dt / 0.15))
+        self._smooth += (volume - self._smooth) * (1 - math.exp(-dt / 0.15))
 
         # beat: the bass got clearly louder within the last three packets (75 ms)
-        bass = float(db[:2].max())
+        bass = float(max(db[0], db[1]))
         beat = bass > min(self._bass) + BEAT_DB and bass > ref_db - 12.0 and self._since_beat > 0.2
         self._bass.append(bass)
         if beat:
             self._since_beat = 0.0
 
-        top = self._lo[0] + int(np.argmax((power * self._freqs)[self._lo[0]:self._hi[-1]]))
-        return self._pack(volume, beat, 1000.0 * float(height.max()), float(self._freqs[top]))
+        power *= self._freqs[self._first:self._last]
+        top = self._first + int(power.argmax())
+        magnitude = 1000.0 * min(1.0, max(0.0, (10 ** ((loudest - ref_db) / 40) - FLOOR) / (1 - FLOOR)))
+        return self._pack(volume, beat, magnitude, float(self._freqs[top]))
 
     def _pack(self, volume: float, beat: bool, magnitude: float, hz: float) -> bytes:
         channels = (self._channels * 254).astype(int).tolist()

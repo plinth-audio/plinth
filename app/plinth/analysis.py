@@ -52,7 +52,12 @@ class AutoGain:
         while self._span > self.window and len(self._vals) > 1:
             self._span -= self._dts.pop(0)
             self._vals.pop(0)
-        target = max(float(np.percentile(self._vals, self.pct)), self.floor_db)
+        # np.percentile in plain Python: for a few hundred values 10 times faster (it runs for every frame)
+        vals = sorted(self._vals)
+        pos = (len(vals) - 1) * self.pct / 100.0
+        i = int(pos)
+        level = vals[i] if i + 1 >= len(vals) else vals[i] + (vals[i + 1] - vals[i]) * (pos - i)
+        target = max(float(level), self.floor_db)
         if target > self.ref_db:
             self.ref_db = min(target, self.ref_db + self.up * dt)
         else:
