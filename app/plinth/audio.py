@@ -6,6 +6,7 @@ Mono devices are copied to both channels.
 """
 from __future__ import annotations
 
+import collections
 import re
 import threading
 import time
@@ -16,6 +17,7 @@ import numpy as np
 # pauses between the attempts to open the microphone, at the start and during operation (the last one repeats)
 OPEN_WAITS = (1.0, 2.0, 3.0, 4.0, 5.0, 10.0, 30.0)
 DETECT_AFTER = 3           # this many failed attempts → ask the system which microphone is connected (helper mic-detect)
+BLOCK = 1024               # samples per block from the sound card
 STALL_SECONDS = 3.0        # this long without data from the microphone → reopen the stream
 SILENT_SECONDS = 10.0      # exact zeros for this long (no real microphone does that) → same question, once
 HIGHPASS_HZ = 20.0         # below that there is only rumble; I2S microphones deliver a lot of it plus an offset
@@ -34,27 +36,27 @@ def base_gain_db(path: str = ASOUND_CONF) -> float:
 
 
 class HighPass:
-    """Two first-order high-passes in a row, block by block without a loop over the samples."""
+    """Two first-order high-passes in a row, in pieces of up to CHUNK samples without a loop over the samples."""
+
+    CHUNK = 4096
 
     def __init__(self, samplerate: int, hz: float = HIGHPASS_HZ, stages: int = 2):
         self._a = float(np.exp(-2 * np.pi * hz / samplerate))
         self._low: list[np.ndarray | None] = [None] * stages     # last value of each low-pass, per channel
-        self._pow = np.zeros((0, 1))
+        self._pow = self._a ** np.arange(1, self.CHUNK + 1, dtype=np.float64)[:, None]
 
     def __call__(self, x: np.ndarray) -> np.ndarray:
-        n = len(x)
-        if n == 0:
-            return x
-        if len(self._pow) != n:
-            self._pow = self._a ** np.arange(1, n + 1, dtype=np.float64)[:, None]
-        x = x.astype(np.float64)
-        for i, last in enumerate(self._low):
-            if last is None:
-                last = x.mean(axis=0)            # start at the offset: no thump at the beginning
-            low = self._pow * (last + (1 - self._a) * np.cumsum(x / self._pow, axis=0))
-            self._low[i] = low[-1]
-            x = x - low
-        return x
+        out = x.astype(np.float64)
+        for start in range(0, len(out), self.CHUNK):
+            part = out[start:start + self.CHUNK]
+            pw = self._pow[:len(part)]
+            for i, last in enumerate(self._low):
+                if last is None:
+                    last = part.mean(axis=0)     # start at the offset: no thump at the beginning
+                low = pw * (last + (1 - self._a) * np.cumsum(part / pw, axis=0))
+                self._low[i] = low[-1]
+                part -= low
+        return out
 
 
 class MicSource:
@@ -73,6 +75,10 @@ class MicSource:
         self._buf = np.zeros((int(samplerate * buffer_seconds), 2), dtype=np.float32)
         self._pos = 0
         self._lock = threading.Lock()
+        # The callback only puts the raw blocks here. Every numpy call there would have to wait for the drawing
+        # thread (GIL) again: with the filter in the callback the sound card buffer overran once or twice a second.
+        self._blocks: collections.deque[bytes] = collections.deque(maxlen=int(samplerate * buffer_seconds) // BLOCK + 1)
+        self._channels = 2
         self._sleep = sleep
         self._detect = detect
         self._last = time.monotonic()
@@ -95,11 +101,11 @@ class MicSource:
     def _start(self):
         import sounddevice as sd
         info = sd.query_devices(self.device, "input")
-        channels = min(2, int(info["max_input_channels"]))
+        self._channels = min(2, int(info["max_input_channels"]))
         self._base_db = base_gain_db()
         self._highpass = HighPass(self.samplerate)
-        stream = sd.InputStream(device=self.device, channels=channels, samplerate=self.samplerate,
-                                dtype="float32", blocksize=1024, callback=self._callback)
+        stream = sd.RawInputStream(device=self.device, channels=self._channels, samplerate=self.samplerate,
+                                   dtype="float32", blocksize=BLOCK, callback=self._callback)
         stream.start()
         self._last = time.monotonic()
         self._stream, self.name, self.found = stream, info["name"], True
@@ -146,14 +152,15 @@ class MicSource:
         return time.monotonic() - self._last > STALL_SECONDS
 
     def _stop(self):
-        with self._lock:
-            self._buf[:] = 0               # stop showing the old sound
         old, self._stream, self.found = self._stream, None, False
         try:
             old.abort()
             old.close()
         except Exception as e:             # noqa: BLE001
             print(f"Old stream could not be closed: {e}")
+        with self._lock:
+            self._blocks.clear()
+            self._buf[:] = 0               # stop showing the old sound
 
     def _watch(self):
         asked, sound_at = False, time.monotonic()      # exact zeros: ask only once until there is sound again
@@ -165,6 +172,8 @@ class MicSource:
             self._sleep(1.0)
             if self._closed:
                 return
+            with self._lock:
+                self._take_in()            # also when nobody asks for sound at the moment
             if self.stalled():
                 print(f"Microphone has delivered no data for {time.monotonic() - self._last:.0f} s – reopening")
                 self._stop()
@@ -176,24 +185,27 @@ class MicSource:
                 if self._ask_system():
                     self._stop()
 
-    def _callback(self, indata, frames, _time, _status):
+    def _callback(self, indata, _frames, _time, _status):
+        self._blocks.append(bytes(indata))
         self._last = time.monotonic()
-        if indata.any():
+
+    def _take_in(self):
+        """Filter and amplify the blocks that arrived since the last time (call with the lock held)."""
+        blocks = []
+        while self._blocks:
+            blocks.append(self._blocks.popleft())
+        if not blocks:
+            return
+        raw = np.frombuffer(b"".join(blocks), dtype=np.float32).reshape(-1, self._channels)
+        if raw.any():
             self._heard = True
-        clean = self._highpass(indata) * 10 ** ((self._base_db + self.trim_db) / 20)
-        clean = np.clip(clean, -1.0, 1.0).astype(np.float32)
-        mono = clean if clean.shape[1] == 2 else np.repeat(clean[:, :1], 2, axis=1)
-        n = len(mono)
-        size = len(self._buf)
-        with self._lock:
-            end = self._pos + n
-            if end <= size:
-                self._buf[self._pos:end] = mono
-            else:
-                first = size - self._pos
-                self._buf[self._pos:] = mono[:first]
-                self._buf[: n - first] = mono[first:]
-            self._pos = end % size
+        clean = self._highpass(raw) * 10 ** ((self._base_db + self.trim_db) / 20)
+        new = np.clip(clean, -1.0, 1.0).astype(np.float32)[-len(self._buf):]
+        size, n = len(self._buf), len(new)
+        first = min(n, size - self._pos)
+        self._buf[self._pos:self._pos + first] = new[:first]       # one channel is copied to both sides
+        self._buf[:n - first] = new[first:]
+        self._pos = (self._pos + n) % size
 
     def latest(self, n: int) -> np.ndarray:
         """The last n samples (n ≤ buffer size). Copies only the slice, not the whole buffer
@@ -202,6 +214,7 @@ class MicSource:
         if not self.found or self.stalled():
             return np.zeros((n, 2), dtype=np.float32)
         with self._lock:
+            self._take_in()
             start = self._pos - n
             if start >= 0:
                 return self._buf[start:self._pos].copy()
