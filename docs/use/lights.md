@@ -1,0 +1,46 @@
+# Lights that move to the music
+
+plinth can send the music to lights with [WLED](https://kno.wled.ge), a free and very popular software for LED
+strips and LED panels. The lights then dance to your record while the stand shows its own picture.
+
+## What you need
+
+- A light with **WLED 0.15 or newer**, in the same network as the stand. Its sound effects ("AudioReactive") are
+  included since that version. An ESP32 is the better choice, an ESP8266 can receive, too.
+
+The light does not need a microphone of its own.
+
+## Switch it on
+
+1. **In plinth:** open **System → Sound** and switch on **Send to WLED lights**.
+2. **In WLED:** open **Config → Usermods**. Under **AudioReactive**, tick **enabled** and set **Sync → Mode** to
+   **Receive**. Save, then restart the light once.
+3. **In WLED:** choose an effect that reacts to sound. They are marked with a ♪ or ♫ in the list. Good ones to start
+   with are *Gravimeter*, *Freqwave* and *Ripple Peak*, and on panels *GEQ*, *Swirl* and *Waverly*.
+
+You can use as many lights as you like. Each one can show a different effect.
+
+## Good to know
+
+- When the microphone of the stand is off, or while it is quiet, the sound effects go dark.
+- Only a few numbers are sent: how loud 16 parts of the spectrum are, the volume and the beat. Nobody can turn that
+  back into sound, and it stays in your home network.
+- The effects follow the setting **Silence threshold**. The settings for bass and contrast only change the display.
+
+## If the light does not react
+
+- In WLED under **Info**, the line **UDP Sound Sync** should say *v2* and **Audio Source** should say *receiving*.
+- Says *idle*? Check that both are in the same network. Guest networks and some routers with "client isolation" keep
+  devices apart.
+- The light reacts, but jerkily: look for "IGMP snooping" or "multicast" in the settings of your router and switch it on.
+
+## Example: Waveshare ESP32-S3-Matrix
+
+A small board with 8 × 8 LEDs. Tested with WLED 16.1.0, file `ESP32-S3_4M_qspi`.
+
+| Where in WLED | Setting |
+|---|---|
+| Config → Usermods → AudioReactive | Type **None - network receive only**, all pins **-1**. Do this first: one of the preset microphone pins is the pin of the LEDs. |
+| Config → LED Preferences | WS281x, **64** LEDs, GPIO **14**, color order **RGB** |
+| Config → LED Preferences | Maximum current **400 mA**. The maker warns that the board gets too hot at full brightness. |
+| Config → 2D Configuration | One panel, 8 × 8, not serpentine |

@@ -70,6 +70,8 @@ the microphone is on, and hands over the spectrum.
   (`~/.config/plinth/library/`). After a service has recognized a song with a known position and length, the
   stand learns the song in 10-second pieces while it keeps playing. Before every request to a service it looks in
   the library first.
+- **Lights** (`lightsync.py`) – sends the spectrum, volume and beat to WLED lights by multicast (WLED's "UDP Sound
+  Sync", version 2), in its own thread and only while the setting is on.
 - **Title sources** (`tracksource.py`) – a plugin asks a player in the network (e.g. Sonos) what is playing, in its
   own thread. While the player reports a title, recognition by sound rests; otherwise it takes over.
 - **Other sources** – `history.py` (recently recognized songs), `listening.py` (listening time per day, scrobble log),

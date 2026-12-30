@@ -63,3 +63,5 @@ Under **System → Sound** you can fine-tune how the stand listens:
 - **Contrast** – higher values make the loudest notes stand out while quiet ones step back. At 0 it is off.
 - **Silence threshold** – anything quieter than this counts as silence. After a while of silence the stand shows
   its idle layout (see [Views and layouts](views.md)).
+- **Send to WLED lights** – LED strips and panels in the same network move to the music, see
+  [Lights with WLED](lights.md).

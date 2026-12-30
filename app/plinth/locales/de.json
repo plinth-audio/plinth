@@ -4,6 +4,8 @@
  "Higher = the loudest notes stand out, quiet ones step back. 0 = off.": "Höher = die lautesten Töne stechen hervor, leise treten zurück. 0 = aus.",
  "Hi-fi display": "HiFi-Anzeige",
  "Blue-green": "Blaugrün",
+ "Lights with WLED in the same network move to the music. In WLED, set AudioReactive to receive. Only the spectrum is sent, never a recording.": "Lichter mit WLED im selben Netz bewegen sich zur Musik. In WLED dafür AudioReactive auf Empfangen stellen. Gesendet wird nur das Spektrum, nie eine Aufnahme.",
+ "Send to WLED lights": "An WLED-Lichter senden",
  "Top segments in red": "Obere Segmente rot",
  "Frequencies below": "Frequenzen darunter",
  " (still learning)": " (lernt noch)",

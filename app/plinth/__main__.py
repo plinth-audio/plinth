@@ -214,6 +214,11 @@ def main():
                         range_db=store.globals["range_db"], silence_db=store.globals["silence_db"],
                         bass_db=store.globals["bass_db"], contrast=store.globals["contrast"])
 
+    from .lightsync import LightSync
+    lights = LightSync(source, args.samplerate)
+    lights.silence_db = store.globals["silence_db"]
+    lights.enabled = store.globals["wled"]
+
     # ---------- views (each list entry is a layout made of widgets) ----------
     from .layout import STATES, SlotRenderer, TEMPLATES, resolve
     renderers: dict[tuple[str, str], SlotRenderer] = {}     # (uid, layout id) → renderer with the widget instances
@@ -401,6 +406,7 @@ def main():
     event_log = ev_mod.EventLog()        # new song, mic off/on, preview → frame.events for widgets
     seen_notify = editor.get("notify", 0)
     mic_state, mic_checked = mic_switch(), 0.0
+    lights.muted = mic_state == "off"
     big_font, small_font = fonts.font(44, "Light"), fonts.font(24)
     terminating = False
 
@@ -461,6 +467,8 @@ def main():
             analyzer.silence_db = store.globals["silence_db"]
             analyzer.bass_db = store.globals["bass_db"]
             analyzer.contrast = store.globals["contrast"]
+            lights.silence_db = store.globals["silence_db"]
+            lights.enabled = store.globals["wled"]
             idle = False              # deliberate operation ends idle …
             quiet_for = 0.0           # … and restarts the waiting time
 
@@ -471,6 +479,7 @@ def main():
             if new_mic != mic_state and "off" in (new_mic, mic_state):
                 event_log.add(ev_mod.MIC_OFF if new_mic == "off" else ev_mod.MIC_ON)
             mic_state = new_mic
+            lights.muted = mic_state == "off"
         samples = source.latest(analyzer.n_fft)
         if mic_state == "off":        # switch off: hear nothing
             samples = np.zeros_like(samples)

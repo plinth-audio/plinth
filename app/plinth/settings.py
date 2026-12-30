@@ -991,6 +991,9 @@ def global_schema() -> list[Setting]:
                 help="Higher = the loudest notes stand out, quiet ones step back. 0 = off."),
         Setting("silence_db", "Silence threshold", "range", -60, min=-90, max=-20, step=1, unit="dBFS",
                 help="Anything quieter than this level counts as silence."),
+        Setting("wled", "Send to WLED lights", "bool", False,
+                help="Lights with WLED in the same network move to the music. In WLED, set AudioReactive to receive. "
+                     "Only the spectrum is sent, never a recording."),
         Setting("idle_after", "Idle after", "range", 30, min=0, max=600, step=5, unit="s",
                 help="How long silence, background noise or conversation lasts until the \"idle\" state applies. 0 = never."),
     ]
