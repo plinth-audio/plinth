@@ -53,6 +53,16 @@ def mic_switch() -> str | None:
     return v if v in ("on", "off") else None
 
 
+def detect_mic() -> bool:
+    """Ask the root helper which microphone is connected (USB sound card or I2S) and set it up. True = changed."""
+    if not (os.path.exists(HELPER) and shutil.which("sudo")):
+        return False
+    r = subprocess.run(["sudo", "-n", HELPER, "mic-detect"], capture_output=True, text=True, timeout=60)
+    found = r.stdout.strip()
+    print(f"System: microphone: {found or r.stderr.strip()[-200:]}")
+    return r.returncode == 0 and found in ("usb", "i2s")
+
+
 class System:
     def __init__(self, can_restart_app: bool):
         self.can_restart_app = can_restart_app       # only makes sense under the launcher

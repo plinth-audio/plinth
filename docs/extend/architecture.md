@@ -27,8 +27,10 @@ Services: `plinth-display` (launcher + app, web interface on port 80) and `plint
 
 ## The display app
 
-- **Audio** (`audio.py`) – `MicSource` reads the USB sound card (via `sounddevice`/ALSA), `TestSource` plays a
-  test signal. If the sound card stops delivering data, a watchdog reopens it.
+- **Audio** (`audio.py`) – `MicSource` reads the USB sound card or an I2S microphone (via `sounddevice`/ALSA),
+  `TestSource` plays a test signal. A high-pass removes rumble below 20 Hz, then the gain is applied: a fixed part
+  that belongs to the microphone plus the setting "Microphone gain". The app also runs without a microphone: a
+  thread keeps looking for one, asks the root helper (`mic-detect`) to set it up, and reopens it when it hangs.
 - **Analysis** (`analysis.py`) – FFT over 4096 samples, 64 logarithmic bands from 40 Hz to 16 kHz, automatic
   gain that ignores short noises, smoothing, peaks, silence detection. The result is a `Frame` for each picture.
 - **Layouts** (`layout.py`) – a view has up to 5 layouts; the **state** decides which one is shown, in this
@@ -112,6 +114,6 @@ starts the app without plugins and without user widgets, until the user chooses 
 ## The Pi
 
 `setup.sh` installs packages, the app in the layout above, the services, the root helper with a sudoers rule,
-a silent boot (no console text, the Plymouth theme "plinth" from kernel start until the app runs), and the USB
-sound card as default input. Settings live in `~/.config/plinth/`, separate from the code, and are kept during
+a silent boot (no console text, the Plymouth theme "plinth" from kernel start until the app runs), and the
+microphone as default input. Settings live in `~/.config/plinth/`, separate from the code, and are kept during
 updates.

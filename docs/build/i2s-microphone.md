@@ -4,9 +4,8 @@ The stand is built around a USB sound card with two microphones. A small I2S mic
 wired straight to the Pi's pin header, is a cheap alternative without a sound card and OTG cable.
 
 !!! warning "For tinkerers"
-    A user runs plinth with an INMP441 and the driver settings below, including song recognition. We have not
-    tested it ourselves, and the enclosure has no holder for it: the slot and the two holes in the top are made
-    for the USB sound card.
+    The published enclosure has no holder for it yet: the slot and the two holes in the top are made for the USB
+    sound card. Most of these boards also come with loose pins that you have to solder on.
 
 ## 1. Connect it
 
@@ -23,57 +22,30 @@ with the names printed on most INMP441 boards:
 | WS | GPIO 19 (pin 35) |
 | SD | GPIO 20 (pin 38) |
 
-The two buttons of the stand use GPIO 3 and GPIO 17, so nothing gets in the way.
+Next to pin 1 is pin 2 with 5 V, so look twice before you switch on. The two buttons of the stand use GPIO 3 and
+GPIO 17, so nothing gets in the way.
 
-## 2. Switch on the driver
+Solder the pins to the side with the metal microphone. The small hole on the other side is where the sound gets in:
+keep solder, flux and cleaner away from it, and let it face the outside of the enclosure.
 
-Open `/boot/firmware/config.txt` on the Pi (`sudo nano /boot/firmware/config.txt`) and add these lines at the
-very end, below `[all]`:
+## 2. Switch on
 
-```ini
-dtparam=i2s=on
-dtoverlay=googlevoicehat-soundcard
-```
+That is all. This needs plinth **0.1.7 or newer**: if the stand finds no USB sound card, it checks the pin header for
+a microphone, sets it up and amplifies it. The first time this takes about 15 seconds.
 
-Restart the Pi (`sudo reboot`). `arecord -l` now lists the microphone. The short name after `card 0:` (the number
-can differ) is the one you need in the next step.
-
-## 3. Make it the default input
-
-Create `/etc/asound.conf` with the following content and replace `CARD` with that short name:
-
-```text
-pcm.!default {
-  type plug
-  slave.pcm "hw:CARD"
-  slave.channels 2
-  ttable.0.0 1
-  ttable.1.0 1
-}
-ctl.!default {
-  type hw
-  card "CARD"
-}
-```
-
-The two `ttable` lines copy the left channel to both sides. The driver always delivers two channels, and with a
-single microphone the right one would stay silent. With two microphones (the second one with L/R on 3.3 V), leave
-both lines out.
-
-Record five seconds as a test:
-
-```bash
-arecord -c 2 -r 48000 -f S16_LE -d 5 test.wav
-```
-
-If the recording sounds right, restart the display with `sudo systemctl restart plinth-display`.
+If the music shows too weakly or too strongly, change **System → Sound → Microphone gain** in the web interface.
 
 ## Good to know
 
-- `setup.sh` warns that it cannot find the USB sound card. That is fine, your settings stay as they are. Only if
-  the USB sound card is plugged in as well does `setup.sh` make it the default input again.
-- This driver has no volume control. If recordings are very quiet, Adafruit's guide shows how to add one in
-  software.
+- If a USB sound card is plugged in when plinth is set up, it is used instead. To switch over, switch the stand
+  off, unplug the sound card and connect the I2S microphone.
+- Pins 12, 35, 38 and 40 must be free. If another board uses them (a DAC, for example), plinth does not touch them.
+- Did you set up your microphone by hand with an earlier version of this guide? Then your settings stay as they are.
+- One microphone is enough: its sound goes to both channels. With two (the second one with L/R on 3.3 V) you have to
+  write `/etc/asound.conf` yourself, `slave.pcm "hw:sndrpigooglevoi"` without the `ttable` lines.
+- The driver is `googlevoicehat-soundcard`. For a test without the app:
+  `sudo systemctl stop plinth-display`, then `arecord -c 2 -r 48000 -f S16_LE -d 5 test.wav`. The recording is very
+  quiet, the gain is only added in the app.
 
 Did you build it? [Tell us how it went](https://github.com/plinth-audio/plinth/issues), especially how well the
 visualizations react.

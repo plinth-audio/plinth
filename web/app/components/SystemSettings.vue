@@ -23,7 +23,7 @@ onBeforeUnmount(() => clearInterval(timer))
 // ---------- microphone ----------
 const mic = computed(() => {
   if (status.value.mic === 'off') return { text: tr('Off'), help: tr('Switched off with the button on the left (older stands: slider on the left).'), bad: true }
-  if (status.value.no_signal) return { text: tr('No signal'), help: tr('Is the sound card connected?'), bad: true }
+  if (status.value.no_signal) return { text: tr('No signal'), help: tr('Is the microphone or the sound card connected?'), bad: true }
   const lvl = status.value.level_db
   return { text: status.value.silent ? `${tr('On')} · ${tr('Silence')}` : tr('On'), help: lvl != null ? tr('Level {db} dBFS', { db: lvl.toFixed(0) }) : '', bad: false }
 })

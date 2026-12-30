@@ -65,6 +65,9 @@ def parse_args():
     return p.parse_args()
 
 
+NO_MIC_NOTE_SECONDS = 30.0      # this long the display says that there is no microphone
+
+
 class _Timestamps:
     """Puts the time in front of every output line (for tests on a Mac in the terminal).
     Not needed on the Pi (systemd): journald adds the time there itself."""
@@ -140,7 +143,9 @@ def main():
     elif args.source == "quiet":
         source = TestSource(args.samplerate, level_db=-80.0)
     else:
-        source = MicSource(device, args.samplerate)
+        from .system import detect_mic
+        source = MicSource(device, args.samplerate, detect=detect_mic)
+    source.trim_db = store.globals["mic_gain"]
     print(f"Audio source: {source.name}")
     beat.TRACKER.attach(source, args.samplerate)
     status_at = 0.0   # beat: only computes while a widget asks for it
@@ -451,6 +456,7 @@ def main():
                 seen_lang = i18n.language()
                 renderers.clear()
             sync_views()
+            source.trim_db = store.globals["mic_gain"]
             analyzer.range_db = store.globals["range_db"]
             analyzer.silence_db = store.globals["silence_db"]
             analyzer.bass_db = store.globals["bass_db"]
@@ -545,10 +551,14 @@ def main():
         # notes on a copy, so that they don't smear in views with afterglow
         out = canvas
         no_signal_for = 0.0 if mic_state == "off" else (no_signal_for + dt if frame.no_signal else 0.0)
-        if no_signal_for > 1.5 or show_info:
+        no_mic = no_signal_for > 1.5 and not getattr(source, "found", True)
+        # without a microphone only for a while: clock, records or titles from Sonos work without one
+        note = 1.5 < no_signal_for and not (no_mic and no_signal_for > NO_MIC_NOTE_SECONDS)
+        if note or show_info:
             out = canvas.copy()
-        if no_signal_for > 1.5:
-            msg = font.render(i18n.tr("No signal from \"{name}\" – microphone access allowed?", name=source.name), True, (140, 140, 140))
+        if note:
+            msg = font.render(i18n.tr("No microphone found") if no_mic else
+                              i18n.tr("No signal from \"{name}\" – microphone access allowed?", name=source.name), True, (140, 140, 140))
             out.blit(msg, msg.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
         if wifi.screen and not in_editor:       # Wi-Fi setup: what to do next instead of the views
             out = wifi_screen.draw(wifi, i18n.language())

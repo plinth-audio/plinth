@@ -981,6 +981,8 @@ def global_schema() -> list[Setting]:
     return [
         Setting("language", "Language", "choice", i18n.DEFAULT, options=list(i18n.LANGUAGES.items()),
                 help="Language of the web interface and the display."),
+        Setting("mic_gain", "Microphone gain", "range", 0, min=-20, max=20, step=1, unit="dB",
+                help="Raise it if quiet music barely shows or is not recognized. 0 = normal."),
         Setting("range_db", "Dynamic range", "range", 45, min=20, max=70, step=1, unit="dB",
                 help="Smaller = the display jumps more, larger = calmer."),
         Setting("bass_db", "Bass", "range", -6, min=-18, max=6, step=1, unit="dB",

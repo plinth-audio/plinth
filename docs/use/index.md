@@ -55,6 +55,8 @@ interface and to the display (dates, the word clock and so on).
 
 Under **System → Sound** you can fine-tune how the stand listens:
 
+- **Microphone gain** – raise it if quiet music barely shows or is not recognized, lower it if everything is at
+  full height all the time. 0 is right for most stands.
 - **Dynamic range** – smaller values make the display jump more, larger values make it calmer.
 - **Bass** – how strongly deep notes show in the spectrum and similar widgets. Lower it if the bass covers
   everything else, for example in a room that booms.

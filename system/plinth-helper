@@ -46,6 +46,62 @@ case "${1:-}" in
     dir=$(readlink -e "$home/plinth/current") || { echo "no installed version" >&2; exit 2; }
     [[ "$dir" == "$home/plinth/versions/"* && -f "$dir/system/apply.sh" ]] || { echo "invalid version folder" >&2; exit 2; }
     exec bash "$dir/system/apply.sh" "$user" ;;
+  mic-detect)
+    # Which microphone is connected? Makes it the default input and prints
+    #   usb   USB sound card            i2s   I2S microphone (INMP441 or similar) on the pin header
+    #   kept  the microphone set up already is there, nothing changed
+    # An I2S microphone cannot announce itself: switch its driver on, record for a second, look for sound.
+    exec 9>/run/plinth-mic-detect.lock; flock -w 40 9 || { echo "busy" >&2; exit 1; }
+    conf=/etc/asound.conf; boot=/boot/firmware/config.txt; i2s=sndrpigooglevoi
+    [ -f "$boot" ] || boot=/boot/config.txt
+    cards() { arecord -l 2>/dev/null | sed -n 's/^card [0-9]*: \([^ ]*\) .*/\1/p'; }
+    has() { grep -qx -- "$1" <<< "$(cards)"; }
+    write_conf() { cat > "$conf.tmp"; chmod 644 "$conf.tmp"; mv "$conf.tmp" "$conf"; }
+    if has Device; then
+      # (defaults.pcm.card Device no longer works from alsa-lib 1.2.14/Debian 13: "card is not a string")
+      printf 'pcm.!default {\n  type plug\n  slave.pcm "hw:Device"\n}\nctl.!default {\n  type hw\n  card "Device"\n}\n' | write_conf
+      amixer -q -c Device sset Mic 100% cap 2>/dev/null || true
+      alsactl store 2>/dev/null || true
+      echo usb; exit 0
+    fi
+    set_up=$(sed -n 's/.*"hw:\([A-Za-z0-9_]*\).*/\1/p' "$conf" 2>/dev/null | head -n 1) || set_up=""
+    if [ -n "$set_up" ] && has "$set_up"; then echo kept; exit 0; fi
+    loaded=0
+    if ! has "$i2s"; then
+      # pins 12, 35, 38 and 40 must be free (a DAC or fan board may use them)
+      if pinctrl get 18-21 2>/dev/null | grep -qvE '^ *[0-9]+: (ip|no) '; then echo "I2S pins in use" >&2; exit 4; fi
+      dtparam i2s=on 2>/dev/null && dtoverlay googlevoicehat-soundcard 2>/dev/null || { echo "no I2S driver" >&2; exit 4; }
+      loaded=1
+      for _ in 1 2 3 4 5 6 7 8 9 10; do has "$i2s" && break; sleep 0.5; done
+    fi
+    # real sound: many different values. Nothing connected: always the same one.
+    values=$(arecord -q -D "hw:$i2s" -c 2 -r 48000 -f S32_LE -t raw -d 1 2>/dev/null | od -An -v -tx4 -w4 | sort -u | wc -l) || values=0
+    if [ "$values" -lt 200 ]; then
+      if [ "$loaded" = 1 ]; then dtoverlay -r googlevoicehat-soundcard 2>/dev/null; dtoverlay -r dtparam 2>/dev/null; fi || true
+      echo "no microphone found" >&2; exit 4
+    fi
+    if ! grep -qE '^dtoverlay=googlevoicehat-soundcard' "$boot"; then
+      { sed '/^# --- plinth microphone ---$/,/^# --- plinth microphone end ---$/d' "$boot"
+        printf '\n# --- plinth microphone ---\n[all]\ndtparam=i2s=on\ndtoverlay=googlevoicehat-soundcard\n# --- plinth microphone end ---\n'
+      } > "$boot.plinth"
+      sync; mv "$boot.plinth" "$boot"; sync
+    fi
+    # one microphone = left channel only, copied to both sides. The app reads the gain from the first line.
+    write_conf <<CONF
+# plinth: gain 24 dB (I2S microphone, amplified by the app)
+pcm.!default {
+  type plug
+  slave.pcm "hw:$i2s"
+  slave.channels 2
+  ttable.0.0 1
+  ttable.1.0 1
+}
+ctl.!default {
+  type hw
+  card "$i2s"
+}
+CONF
+    echo i2s ;;
   # ---------- Wi-Fi (NetworkManager), see app/plinth/wifi.py ----------
   wifi-scan)
     # visible networks: SIGNAL<TAB>SECURITY<TAB>SSID per line (the SSID last, it may contain anything)
@@ -135,6 +191,6 @@ case "${1:-}" in
     esac ;;
   *)
     echo "Usage: $0 reboot | poweroff | hostname NAME | splash-language LANG | splash-quit |" \
-         "system-apply | wifi-scan | wifi-country CC | hotspot-start | hotspot-stop | wifi-connect |" \
+         "system-apply | mic-detect | wifi-scan | wifi-country CC | hotspot-start | hotspot-stop | wifi-connect |" \
          "wifi-reconnect" >&2; exit 2 ;;
 esac

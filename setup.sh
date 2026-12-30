@@ -219,17 +219,18 @@ info "config.txt: disable_splash=1, avoid_warnings=1"
 info "Splash rotation $ORIENT, runs until the app starts"
 
 # ---------------------------------------------------------------- audio
-say "Sound card"
-CARDS=$(arecord -l 2>/dev/null || true)
-if grep -q "\[Device\]\|: Device" <<< "$CARDS"; then
-  # (defaults.pcm.card Device no longer works from alsa-lib 1.2.14/Debian 13: "card is not a string")
-  printf 'pcm.!default {\n  type plug\n  slave.pcm "hw:Device"\n}\nctl.!default {\n  type hw\n  card "Device"\n}\n' \
-    | sudo tee /etc/asound.conf >/dev/null
-  amixer -q -c Device sset Mic 100% cap 2>/dev/null || warn "Control \"Mic\" not found"
-  sudo alsactl store 2>/dev/null || true
-  info "USB sound card is the default, microphone at 100 %"
+say "Microphone"
+# USB sound card or I2S microphone: found and set up by the helper, the app does the same when a microphone is missing
+if [ "$TEST" = 1 ]; then
+  info "Test: skipped"
+elif MIC=$(sudo /usr/local/lib/plinth/helper mic-detect 2>&1); then
+  case "$MIC" in
+    usb)  info "USB sound card is the default, microphone at 100 %" ;;
+    i2s)  info "I2S microphone found and set up as the default" ;;
+    kept) info "Already set up, nothing changed" ;;
+  esac
 else
-  warn "USB sound card (\"Device\") not found. Connect it (Pi switched off!) and run setup.sh again."
+  warn "No microphone found ($MIC). Connect it (Pi switched off!), the app then sets it up by itself."
 fi
 
 # ---------------------------------------------------------------- name on the network

@@ -35,7 +35,7 @@ The settings page then asks for a new password. Your views and settings are kept
 | `http://plinth.local` does not open | Is your phone or computer on the same Wi-Fi? Wait two minutes after switching on. Some Android phones do not understand `.local` addresses – use the IP address instead (your router shows it). |
 | The display shows "Set up Wi-Fi" | The stand can't reach its Wi-Fi. Follow the steps on the display, see [Wi-Fi](wifi.md). |
 | The display does not react to music | Is the microphone switched on (left button)? Under **System → System**, does the microphone show a level? |
-| "No microphone signal" | The sound card is not found. Switch off, check the USB cable to the sound card, switch on again. |
+| "No signal" or "No microphone found" | The stand does not find its microphone. Switch off, check the cable to the sound card or microphone, switch on again. Everything that needs no sound (clock, titles from Sonos …) keeps working. |
 | The display flickers or the stand restarts | The power supply is too weak – see **Power supply** above. |
 | The display is upside down | See [Install the software](../build/software.md) (option `--rotate`). |
 | A plugin causes trouble | Switch it off under **Plugins**. If the display keeps crashing, the stand starts in [safe mode](plugins.md#safe-mode). |
