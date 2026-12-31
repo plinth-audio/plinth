@@ -707,6 +707,7 @@
  "The device gave no understandable answer.": "Das Gerät hat keine verständliche Antwort gegeben.",
  "The brightness must be between 1 and 100.": "Die Helligkeit muss zwischen 1 und 100 liegen.",
  "The device does not know this effect.": "Das Gerät kennt diesen Effekt nicht.",
+ "The device cannot take colors from the stand.": "Das Gerät kann keine Farben vom Ständer übernehmen.",
  "The device rejected the request.": "Das Gerät hat die Anfrage abgelehnt.",
  "The device does not answer.": "Das Gerät antwortet nicht.",
  "Unknown device": "Unbekanntes Gerät",

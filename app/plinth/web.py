@@ -99,7 +99,8 @@ Devices (devices.py: lights with WLED in the home network), all with login:
                                        asking keeps the search and the devices' state fresh – only call it while someone looks
   POST   /api/devices/search           look for devices now
   GET    /api/devices/{id}/effects     {"effects": [[number, name, moves to the music], …]}
-  PATCH  /api/devices/{id}             {"on"?: bool, "brightness"?: 1–100, "effect"?: number}
+  PATCH  /api/devices/{id}             {"on"?: bool, "brightness"?: 1–100, "effect"?: number, "colors"?: "own" | "view" | "cover"}
+                                       colors: where the light takes them from (only plinth cubes, null = cannot)
   DELETE /api/devices/{id}             forget a device (it comes back when it is found again)
 The live channel carries the current state under status.recognition ({"state", "message", "track", "track_version"}).
 
@@ -157,6 +158,7 @@ class WebServer(threading.Thread):
         self.editor = editor if editor is not None else {}   # editor preview, read by the display app
         self.wifi = wifi              # wifi.WifiManager or None
         self.devices = Devices(os.path.join(os.path.dirname(store.path), "devices.json") if store.path else None)
+        self.view_colors: tuple | None = None      # colours of the current view for lamps, set by the display app
         self.ready = False            # True as soon as the server listens (for the health report)
         self.clients = 0              # open live connections (a preview is only generated then)
 
@@ -617,6 +619,10 @@ class WebServer(threading.Thread):
         return web.Response(body=data, content_type=ctype, headers={"Cache-Control": "private, max-age=86400"})
 
     # ---------- devices ----------
+    def _cover_colors(self) -> tuple:
+        track = self.recognition.track
+        return track.light_colors if track is not None else ()
+
     async def get_devices(self, request):
         return web.json_response(self.devices.info())
 
@@ -881,5 +887,7 @@ class WebServer(threading.Thread):
             print(f"Web interface not started: port {self.port} in use? ({e})")
             return
         self.ready = True
+        if self.recognition is not None:
+            follow = loop.create_task(self.devices.follow_colors(lambda: self.view_colors, self._cover_colors))      # noqa: F841 – keeps the reference
         print(f"Web interface: http://{'localhost' if self.host in ('127.0.0.1', '0.0.0.0') else self.host}:{self.port}")
         loop.run_forever()

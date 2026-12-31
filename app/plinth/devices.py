@@ -4,8 +4,9 @@ Finds them by itself (one mDNS question for "_wled._tcp", answered directly to u
 listening), remembers them in `devices.json` and passes a few settings on: on/off, brightness, effect. Everything
 else stays in the device's own web page.
 
-Costs nothing while nobody looks: devices are only asked while the page "Devices" is open. Runs in the loop of the
-web server (web.py), never in the display's thread.
+Costs nothing while nobody looks: devices are only asked while the page "Devices" is open. The one exception: a plinth
+cube that is to show the colours of the current view or cover gets them whenever they change (follow_colors) and is
+looked after once a minute. Runs in the loop of the web server (web.py), never in the display's thread.
 
 Only addresses that answered the question themselves are contacted, only in the private network and only on port 80.
 What a device says about itself is treated as foreign data: checked, cut to length, never passed on unread.
@@ -33,6 +34,15 @@ SAVE_EVERY = 3600.0        # s: "last seen" alone is written this rarely (SD car
 MAX_DEVICES = 32
 MAX_ANSWER = 64 * 1024
 EFFECT_PREFIX = "plinth "  # the cubes' own effects; a cube only offers these
+
+# where a cube takes its colours from: its own | the colour scheme of the current view | the cover of the current song
+COLOR_MODES = ("own", "view", "cover")
+COLOR_CUBE = 4             # since this version the cubes' effects take colours from outside
+COLOR_HOLD = 45.0          # s without a song until the cubes go back to their own colours
+COLOR_CHECK = 60.0         # s: look again whether the cube still has the colours (restarted, changed by hand)
+COLOR_RETRY = (3.0, 10.0, 30.0, 60.0)      # s until the next attempt when a cube does not answer
+COLOR_SEARCH = 600.0       # s between searches for a cube that does not answer (maybe it has a new address)
+UNKNOWN = object()
 
 
 class DeviceError(Exception):
@@ -63,6 +73,19 @@ def _words(v) -> str:
     return " ".join(x for x in v if isinstance(x, str)) if isinstance(v, list) else ""
 
 
+def _cube_version(data: dict) -> int:
+    v = data.get("cube")
+    return int(v) if isinstance(v, str) and v.isascii() and v.isdigit() else 0
+
+
+def _shown_colors(segment: dict) -> tuple | None:
+    """The colours a cube uses instead of its own, None = its own."""
+    col = segment.get("col")
+    if segment.get("o1") is not True or not isinstance(col, list):
+        return None
+    return tuple(tuple(_int(v, 0, 255) for v in c[:3]) for c in col[:3] if isinstance(c, list))
+
+
 def read_wled(data: dict) -> dict | None:
     """The part of WLED's /json/si that the page shows; None if this is no WLED device."""
     info, state = _dict(data.get("info")), _dict(data.get("state"))
@@ -90,6 +113,7 @@ def read_wled(data: dict) -> dict | None:
         "brightness": max(1, round(_int(state.get("bri"), 1, 255, 255) / 2.55)),
         "effect": _int(segment.get("fx"), 0, 65535),
         "segment": main,
+        "shown": _shown_colors(segment),
         "signal": _int(wifi.get("signal"), 0, 100),
         "power": _int(leds.get("pwr"), 0, 100000),        # mA, estimated by WLED; 0 = unknown
         "music": music,
@@ -102,7 +126,9 @@ class Devices:
     def __init__(self, path: str | None):
         self.path = path
         self.searching = False
-        self._known: dict[str, dict] = {}        # id -> {"ip", "seen", "online" (None: not asked yet), "asked", "fails", "data"}
+        # id -> {"ip", "seen", "online" (None: not asked yet), "asked", "fails", "data",
+        #        "colors": one of COLOR_MODES, "sent": colours the cube has, "next": when to look again, "tries"}
+        self._known: dict[str, dict] = {}
         self._effects: dict[tuple, list] = {}
         self._session: aiohttp.ClientSession | None = None
         self._tasks: set[asyncio.Task] = set()
@@ -122,8 +148,9 @@ class Devices:
         out = []
         for d in self._known.values():
             data = d["data"]
-            out.append({**{k: v for k, v in data.items() if k != "segment"}, "online": d["online"], "seen": int(d["seen"]),
-                        "address": d["ip"]})
+            out.append({**{k: v for k, v in data.items() if k not in ("segment", "shown")}, "online": d["online"],
+                        "seen": int(d["seen"]), "address": d["ip"],
+                        "colors": d["colors"] if _cube_version(data) >= COLOR_CUBE else None})    # None: cannot do it
         out.sort(key=lambda d: re.sub(r"\d+", lambda m: m[0].zfill(6), d["title"].lower()))       # cube 2 before cube 10
         return {"searching": self.searching, "devices": out}
 
@@ -169,6 +196,15 @@ class Devices:
             if isinstance(v, bool) or not isinstance(v, int) or v not in [e[0] for e in await self.effects(did)]:
                 raise DeviceError("The device does not know this effect.")
             send["seg"] = [{"id": d["data"].get("segment", 0), "fx": v}]
+        if "colors" in body:
+            if body["colors"] not in COLOR_MODES:
+                raise DeviceError("\"colors\" must be own, view or cover")
+            if _cube_version(d["data"]) < COLOR_CUBE:
+                raise DeviceError("The device cannot take colors from the stand.")
+            d.update(colors=body["colors"], sent=UNKNOWN, next=0.0, tries=0)    # follow_colors does the rest
+            self._save()
+            if not send:
+                return self.info()
         if not send:
             raise DeviceError("Nothing to change")
         await self._ask(d, "/json/state", send)
@@ -180,7 +216,57 @@ class Devices:
         del self._known[did]
         self._save()
 
+    # ---------- colours from the stand ----------
+    async def follow_colors(self, view, cover):
+        """Runs for ever. view(), cover(): up to three colours of the current view and of the current song's cover;
+        empty = none at the moment (no song), None = there are none (the view has no colour scheme)."""
+        source, want, last = {"view": view, "cover": cover}, {"view": None, "cover": None}, {"view": 0.0, "cover": 0.0}
+        while True:
+            await asyncio.sleep(0.5)
+            try:
+                now = time.monotonic()
+                for mode, get in source.items():
+                    new = get()
+                    if new:                                  # always three, so that they can be compared with the cube's
+                        want[mode], last[mode] = (tuple(new) + (new[0],) * 2)[:3], now
+                    elif new is None or now - last[mode] > COLOR_HOLD:       # a short gap between two songs changes nothing
+                        want[mode] = None
+                for d in list(self._known.values()):
+                    target = want.get(d["colors"])
+                    if d["colors"] == "own" and d["sent"] is None or d["busy"]:
+                        continue
+                    if now >= d["next"] or (d["sent"] is not UNKNOWN and d["sent"] != target and not d["tries"]):
+                        d["busy"] = True
+                        self._start(self._paint(d, target))
+            except Exception as e:  # noqa: BLE001 – must not end: the lights would stand still until the next start
+                print(f"Colors for the lights: {type(e).__name__}: {e}")
+                await asyncio.sleep(10)
+
+    async def _paint(self, d: dict, target: tuple | None):
+        """Gives the cube these colours (None: its own again), if it does not have them yet."""
+        try:
+            if not await self._update(d):                    # also makes sure that it is still the same device
+                raise DeviceError
+            if _cube_version(d["data"]) >= COLOR_CUBE and d["data"]["shown"] != target:
+                segment = {"id": d["data"]["segment"], "o1": target is not None}
+                if target:
+                    segment["col"] = [list(c) for c in target]
+                # no fade by WLED (the effect does its own), and not passed on to other lights
+                await self._ask(d, "/json/state", {"tt": 0, "udpn": {"nn": True}, "seg": [segment]})
+            d.update(sent=target, tries=0, next=time.monotonic() + COLOR_CHECK)
+        except DeviceError:
+            d["next"] = time.monotonic() + COLOR_RETRY[min(d["tries"], len(COLOR_RETRY) - 1)]
+            d["tries"] += 1
+            if d["tries"] > 3 and time.monotonic() - self._searched > COLOR_SEARCH:
+                self.search()
+        finally:
+            d["busy"] = False
+
     # ---------- network ----------
+    @staticmethod
+    def _entry(colors: str = "own", **more) -> dict:
+        return {"colors": colors, "sent": None if colors == "own" else UNKNOWN, "next": 0.0, "tries": 0, "busy": False, **more}
+
     def _get(self, did: str) -> dict:
         if did not in self._known:
             raise KeyError("Unknown device")
@@ -295,7 +381,8 @@ class Devices:
             return
         data = read_wled(answer) if isinstance(answer, dict) else None
         if data and (data["id"] in self._known or len(self._known) < MAX_DEVICES):
-            self._known[data["id"]] = {**fresh, "data": data}
+            colors = self._known[data["id"]]["colors"] if data["id"] in self._known else "own"
+            self._known[data["id"]] = self._entry(colors, **fresh, data=data)
             self._save()
 
     # ---------- memory ----------
@@ -310,15 +397,17 @@ class Devices:
             if isinstance(did, str) and re.fullmatch(r"[0-9a-f]{12}", did) and isinstance(ip, str) and _allowed(ip):
                 data = {"id": did, "title": _text(d.get("title")) or "WLED", "version": _text(d.get("version"), 20),
                         "cube": _text(d.get("cube"), 12) or None, "on": False, "brightness": 100, "effect": 0,
-                        "segment": 0, "signal": 0, "power": 0, "music": None}
-                self._known[did] = {"ip": ip, "seen": _int(d.get("seen"), 0, 1 << 40), "online": None, "asked": -1e9,
-                                    "fails": 1, "data": data}
+                        "segment": 0, "shown": None, "signal": 0, "power": 0, "music": None}
+                colors = d.get("colors") if d.get("colors") in COLOR_MODES else "own"
+                self._known[did] = self._entry(colors, ip=ip, seen=_int(d.get("seen"), 0, 1 << 40), online=None,
+                                               asked=-1e9, fails=1, data=data)
 
     def _save(self):
         self._saved = time.monotonic()
         if not self.path:
             return
-        out = [{"id": k, "ip": d["ip"], "seen": int(d["seen"]), **{x: d["data"].get(x) for x in ("title", "version", "cube")}}
+        out = [{"id": k, "ip": d["ip"], "seen": int(d["seen"]), "colors": d["colors"],
+                **{x: d["data"].get(x) for x in ("title", "version", "cube")}}
                for k, d in self._known.items()]
         try:
             os.makedirs(os.path.dirname(self.path), exist_ok=True)

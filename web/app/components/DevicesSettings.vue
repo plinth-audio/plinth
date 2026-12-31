@@ -17,10 +17,11 @@ interface Device {
   effect: number
   signal: number
   power: number
+  colors: 'own' | 'view' | 'cover' | null // where it takes its colours from; null = cannot take any
   music: 'receiving' | 'waiting' | 'off' | null // null = this device has no sound effects
 }
 interface DevicesInfo { searching: boolean, devices: Device[] }
-type Change = Partial<Pick<Device, 'on' | 'brightness' | 'effect'>>
+type Change = Partial<Pick<Device, 'on' | 'brightness' | 'effect' | 'colors'>>
 
 const props = defineProps<{ active: boolean }>()
 const { state, setGlobal } = useStand()
@@ -140,6 +141,15 @@ function effectSetting(d: Device): SettingSchema | null {
 }
 const brightnessSetting = computed<SettingSchema>(() => (
   { key: 'brightness', label: tr('Brightness'), type: 'range', default: 100, min: 1, max: 100, step: 1, unit: '%', options: [], help: '' }))
+const colorHelp = computed(() => ({
+  own: '',
+  view: tr('Takes the colors of the view on the display, also when you switch to another view. Views without a color choice leave the light its own colors.'),
+  cover: tr('Takes the colors of the cover with every new song. Without a song the light shows its own colors.'),
+}))
+function colorSetting(d: Device): SettingSchema {
+  const options = [{ value: 'own', label: tr('Its own') }, { value: 'view', label: tr('View') }, { value: 'cover', label: tr('Cover') }]
+  return { key: 'colors', label: tr('Colors'), type: 'choice', default: 'own', min: null, max: null, step: null, unit: '', options, help: colorHelp.value[d.colors ?? 'own'] }
+}
 function setEffect(d: Device, v: SettingValue) {
   const n = Number(v)
   if (n !== d.effect) change(d, { effect: n })
@@ -167,6 +177,7 @@ function setEffect(d: Device, v: SettingValue) {
       </div>
       <template v-if="d.online && d.on">
         <SettingField v-if="effectSetting(d)" :setting="effectSetting(d)!" :value="String(d.effect)" @change="setEffect(d, $event)" />
+        <SettingField v-if="d.colors !== null" :setting="colorSetting(d)" :value="d.colors" @change="change(d, { colors: $event as 'own' | 'view' | 'cover' })" />
         <SettingField :setting="brightnessSetting" :value="d.brightness" @change="change(d, { brightness: $event as number })" />
       </template>
       <div v-if="d.online" class="row">

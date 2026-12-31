@@ -247,6 +247,19 @@ def main():
             return t.colors if t is not None and t.colors is not None else BY_ID["cover"]
         return BY_ID[pid]
 
+    def view_colors(slot: dict, layout: dict) -> tuple | None:
+        """Colours of a view for lamps: the scheme of its largest widget that has one. None: no scheme (fire, snow …),
+        empty: from the cover, but there is none at the moment."""
+        own = [w for w in layout["widgets"] if not w.get("hidden") and w["type"] in effects
+               and getattr(effects[w["type"]], "uses_palette", True) and not getattr(effects[w["type"]], "floating", False)]
+        if not own:
+            return None
+        pid = max(own, key=lambda w: w["w"] * w["h"])["palette"] or slot["palette"]
+        if pid == "cover":
+            t = shown_track()
+            return t.light_colors if t is not None else ()
+        return BY_ID[pid].top, BY_ID[pid].bottom
+
     def sync_views():
         """Adapt the renderers to the list (one per layout): create/remove widgets, position, colour, values."""
         keys = set()
@@ -385,7 +398,7 @@ def main():
     seen_version = store.version
     seen_lang = i18n.language()
     seen_track = recognition.track_version
-    seen_editor = None
+    seen_editor = seen_look = None
     idle = False                      # state "idle": only silence, noise or conversation for a while
     quiet_for = loud_for = no_signal_for = muted_for = 0.0
     from .speech import MusicHold, SpeechDetector
@@ -544,6 +557,12 @@ def main():
             if in_editor and editor.get("layout"):
                 lay_now = next((x for x in slot_now["layouts"] if x["id"] == editor["layout"]), lay_now)
         widgets_now = lay_now["widgets"] if lay_now else []
+        look = (uid, lay_now and lay_now["id"], store.version, recognition.track_version, seen_editor)
+        if web is not None and look != seen_look:       # another view, colour or song: lights may follow (devices.py)
+            colors_now = view_colors(slot_now, lay_now) if lay_now else None
+            # no song: lights keep the last cover's colours for a moment, but not those of another view
+            web.view_colors = colors_now or (() if colors_now is not None and seen_look and seen_look[0] == uid else None)
+            seen_look = look
         view = renderers.get((uid, lay_now["id"])) if lay_now else None
         if view is not None and view is not shown:
             shown = view

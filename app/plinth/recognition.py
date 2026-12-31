@@ -127,6 +127,7 @@ class Track:
     since: float = 0.0             # recognized at (time.time())
     cover: Any = field(default=None, repr=False)        # pygame.Surface (square) or None
     colors: Palette | None = field(default=None, repr=False)   # palette from the cover
+    light_colors: tuple = field(default=(), repr=False)        # 2–3 colours from the cover for lamps (devices.py)
 
     def same_song(self, other: Track | None) -> bool:
         if other is None:
@@ -260,6 +261,42 @@ def palette_from_cover(surface) -> Palette:
             bottom = tuple(int(c * 0.4) for c in top)
     peak = tuple(int(c + (255 - c) * 0.6) for c in top)
     return Palette("cover", "From the cover", (0, 0, 0), top, bottom, peak)
+
+
+def light_colors_from_cover(surface) -> tuple[tuple[int, int, int], ...]:
+    """2–3 colours of the cover for lamps, the strongest one first. A lamp cannot show dark or greyish colours:
+    only the hue comes from the cover, the colours themselves are always strong and bright."""
+    import colorsys
+
+    import pygame
+    px = pygame.surfarray.array3d(pygame.transform.smoothscale(surface, (48, 48))).reshape(-1, 3).astype(np.float32) / 255
+    chroma = px.max(axis=1) - px.min(axis=1)
+    r, g, b = px[:, 0], px[:, 1], px[:, 2]
+    hue = np.degrees(np.arctan2(np.sqrt(3) * (g - b), 2 * r - g - b)) % 360
+    weight = np.where(chroma > 0.12, chroma ** 2, 0)
+    total = float(weight.sum())
+    if total < 0.004 * len(px):                    # black and white: warm light like a bulb
+        return (255, 170, 84), (255, 206, 150)
+    out: list[tuple[int, int, int]] = []
+    first = 0.0
+    while len(out) < 3:
+        bins = np.bincount((hue // 10).astype(int) % 36, weights=weight, minlength=36)
+        around = bins + np.roll(bins, 1) + np.roll(bins, -1)       # 30° wide
+        best = float(around.max())
+        if best < (0.03 * total if not out else 0.10 * first):
+            break
+        first = first or best
+        away = (hue - (float(around.argmax()) * 10 + 5) + 180) % 360 - 180
+        near = weight * (np.abs(away) <= 20)
+        center = float(around.argmax()) * 10 + 5 + float((away * near).sum() / near.sum())
+        saturation = float((chroma / np.maximum(px.max(axis=1), 1e-3) * near).sum() / near.sum())
+        c = colorsys.hsv_to_rgb(center % 360 / 360, min(1.0, max(0.72, saturation * 1.15)), 1.0)
+        out.append(tuple(round(v * 255) for v in c))
+        weight = weight * (np.abs((hue - center + 180) % 360 - 180) > 35)      # the next one must look different
+    if len(out) == 1:                              # one hue: a neighbour of it, so that something still moves
+        h, s, _ = colorsys.rgb_to_hsv(*(v / 255 for v in out[0]))
+        out.append(tuple(round(v * 255) for v in colorsys.hsv_to_rgb((h + 0.06) % 1, s, 1.0)))
+    return tuple(out)
 
 
 # ---------- demo (without internet) ----------
@@ -1199,6 +1236,7 @@ class RecognitionService(threading.Thread):
             img = img.subsurface(((w - side) // 2, (h - side) // 2, side, side)).copy()
             track.cover = pygame.transform.smoothscale(img, (480, 480)) if side != 480 else img
             track.colors = palette_from_cover(track.cover)
+            track.light_colors = light_colors_from_cover(track.cover)
         except Exception as e:  # noqa: BLE001 – broken image: continue without a cover
             self.log(f"Cover unreadable: {e}")
             track.cover = None

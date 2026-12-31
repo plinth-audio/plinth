@@ -29,6 +29,17 @@ enter an address. For each light you can
 - choose the **effect** – effects marked with ♪ react to music – and
 - set the **brightness**.
 
+A **plinth cube** can also take its **colors** from the stand (from version 4 of its software on):
+
+- **Its own** – the colors of the effect.
+- **View** – the colors you chose for the view on the display. Switch to another view and the cube follows. If
+  the view takes its colors from the cover, so does the cube. Views without a color choice, such as the fireplace,
+  leave the cube its own colors.
+- **Cover** – up to three colors of the cover, new with every song, whatever the display shows. A black and
+  white cover becomes warm white light.
+
+The cube fades over within two seconds. When no song is known for a while, it returns to its own colors.
+
 Below you see how good its Wi-Fi is, roughly how much current it draws and which version it runs. **Open** takes you to
 the light's own page with all its other settings.
 
