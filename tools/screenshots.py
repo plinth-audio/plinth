@@ -93,6 +93,14 @@ Kite Season / Open Fields / Updraft / 2022
 Last Orders / The Tin Whistles / Closing Time / 1973""".splitlines()]
 
 
+# made-up lights for the "Devices" area; nothing is searched and nothing is sent to the network
+LIGHTS = [{"id": f"00000000000{i}", "title": title, "address": "", "version": "16.1.0", "cube": None, "online": True, "seen": 0,
+           "on": on, "brightness": brightness, "effect": effect, "signal": signal, "power": power, "colors": None,
+           "music": "receiving"} for i, (title, on, brightness, effect, signal, power) in enumerate((
+               ("Record shelf", True, 70, 1, 72, 640), ("Window lamp", False, 100, 2, 55, 0)))]
+EFFECTS = [[0, "Solid", False], [1, "Gravimeter", True], [2, "Ripple Peak", True]]
+
+
 # ---------------------------------------------------------------- the app (own process)
 def records(folder: str | None) -> list[dict]:
     """[{title, artist, album, year, bytes}] – from the folder or from the demo recognizer."""
@@ -165,7 +173,7 @@ def serve(tmp: str, a):
     import numpy as np
     import pygame
 
-    from plinth import audio, fonts, loudness, recognition
+    from plinth import audio, devices, fonts, lightsync, loudness, recognition
     from plinth import output
 
     if a.fonts:
@@ -211,6 +219,12 @@ def serve(tmp: str, a):
             level = -23.0 + 5 * math.sin(i / 260) + r0.uniform(-4, 3)
         loudness.LOG.add(start + i / 20, level, 0.05)
 
+    async def effects(self, _id):
+        return EFFECTS
+    devices.Devices.info = lambda self: {"searching": False, "devices": LIGHTS}
+    devices.Devices.effects = effects
+    lightsync.LightSync.enabled = property(lambda self: False, lambda self, on: None)
+
     grab, present = os.path.join(tmp, "grab"), output.Output.present
 
     def present_and_grab(self, surf):
@@ -239,7 +253,7 @@ class App:
 
     async def __aenter__(self):
         self.tmp = tempfile.mkdtemp(prefix="plinth-shots-")
-        for name, data in (("settings.json", {"globals": {"language": "en"}}),
+        for name, data in (("settings.json", {"globals": {"language": "en", "wled": True}}),
                            ("recognition.json", {"service": "demo", "interval": "60", "detect_changes": False,
                                                  "library": True, "services": {"demo": {"change": "180"}}})):
             with open(os.path.join(self.tmp, name), "w") as f:
@@ -424,6 +438,10 @@ async def web_shots(a, http, chrome):
             await chrome.wait("document.querySelector('#library tbody tr')")
             await asyncio.sleep(1)
             await chrome.shot(out("web-library"), "#library")
+            await chrome.open("#devices", 900, 900, dark)
+            await chrome.wait("document.querySelector('.device select, .device .segments, .device [role=radiogroup]')")
+            await asyncio.sleep(0.5)
+            await chrome.shot(out("web-devices"), "#lights + .card")
             await chrome.open("#plugins", 900, 760, dark)
             await chrome.js("[...document.querySelectorAll('#plugins summary, #plugins button, #plugins .row')]"
                             ".find(x => x.textContent.includes('Reviewed plugins')).click()")

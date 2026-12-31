@@ -12,8 +12,8 @@ The easiest way: under **Plugins → Catalog** you find reviewed plugins. **Inst
 
 When there is a new version, the catalog shows "Update" – tap **Update to …** once.
 
-![The Plugins area with the catalog open: ShazamIO, official, with an Install button](../assets/screens/web-plugins-light.webp#only-light){ .screen }
-![The Plugins area with the catalog open: ShazamIO, official, with an Install button](../assets/screens/web-plugins-dark.webp#only-dark){ .screen }
+![The Plugins area with the catalog open: ShazamIO and Sonos, both official, each with an Install button](../assets/screens/web-plugins-light.webp#only-light){ .screen }
+![The Plugins area with the catalog open: ShazamIO and Sonos, both official, each with an Install button](../assets/screens/web-plugins-dark.webp#only-dark){ .screen }
 
 ## From a file
 

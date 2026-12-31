@@ -22,6 +22,9 @@ You can use as many lights as you like. Each one can show a different effect.
 
 ## Control your lights from plinth
 
+![The Devices area: two lights with effect and brightness, below them the switch that sends the music](../assets/screens/web-devices-light.webp#only-light){ .screen }
+![The Devices area: two lights with effect and brightness, below them the switch that sends the music](../assets/screens/web-devices-dark.webp#only-dark){ .screen }
+
 Under **Devices**, plinth lists all lights with WLED in your network. They appear by themselves, you don't have to
 enter an address. For each light you can
 
@@ -29,7 +32,8 @@ enter an address. For each light you can
 - choose the **effect** – effects marked with ♪ react to music – and
 - set the **brightness**.
 
-A **plinth cube** can also take its **colors** from the stand (from version 4 of its software on):
+The **plinth cube**, our own small lamp, can also take its **colors** from the stand. It is still in the works, there is
+nothing to build or buy yet:
 
 - **Its own** – the colors of the effect.
 - **View** – the colors you chose for the view on the display. Switch to another view and the cube follows. If
@@ -40,7 +44,7 @@ A **plinth cube** can also take its **colors** from the stand (from version 4 of
 
 The cube fades over within two seconds. When no song is known for a while, it returns to its own colors.
 
-Below you see how good its Wi-Fi is, roughly how much current it draws and which version it runs. **Open** takes you to
+For every light you see how good its Wi-Fi is, roughly how much current it draws and which version it runs. **Open** takes you to
 the light's own page with all its other settings.
 
 A light without power stays in the list as *Not reachable*. **Remove** takes it off the list; it comes back as soon as

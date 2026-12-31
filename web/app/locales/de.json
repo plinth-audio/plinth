@@ -511,7 +511,7 @@
  "Looking for devices …": "Suche nach Geräten …",
  "Something missing?": "Fehlt etwas?",
  "No devices found": "Keine Geräte gefunden",
- "Lights with WLED in the same network appear here by themselves, for example plinth cubes.": "Lichter mit WLED im selben Netz erscheinen hier von selbst, zum Beispiel plinth Cubes.",
+ "Lights with WLED in the same network appear here by themselves.": "Lichter mit WLED im selben Netz erscheinen hier von selbst.",
  "Search again": "Erneut suchen",
  "Music for lights": "Musik für Lichter",
  "Another effect": "Anderer Effekt"

@@ -192,7 +192,7 @@ function setEffect(d: Device, v: SettingValue) {
       <div class="row">
         <div class="label" role="status" aria-live="polite">
           {{ info?.searching || !info ? tr('Looking for devices …') : info.devices.length ? tr('Something missing?') : tr('No devices found') }}
-          <span class="help">{{ tr('Lights with WLED in the same network appear here by themselves, for example plinth cubes.') }}</span>
+          <span class="help">{{ tr('Lights with WLED in the same network appear here by themselves.') }}</span>
         </div>
         <button type="button" class="btn" :disabled="info?.searching" @click="search">
           {{ tr('Search again') }}
