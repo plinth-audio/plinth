@@ -94,6 +94,13 @@ Listening log (listening.py), all with login:
   GET    /api/listening                ?span=new|7d|30d|all&streamed=0|1 → {listened, skipped, exported, first, until}
   GET    /api/listening/log            the same query and &until= → file in the format ".scrobbler.log"
   POST   /api/listening/exported       {"until": time}   downloaded up to this song ("new" starts after it)
+Devices (devices.py: lights with WLED in the home network), all with login:
+  GET    /api/devices                  {"searching", "devices": [{id, title, address, online, on, brightness, effect, …}]}
+                                       asking keeps the search and the devices' state fresh – only call it while someone looks
+  POST   /api/devices/search           look for devices now
+  GET    /api/devices/{id}/effects     {"effects": [[number, name, moves to the music], …]}
+  PATCH  /api/devices/{id}             {"on"?: bool, "brightness"?: 1–100, "effect"?: number}
+  DELETE /api/devices/{id}             forget a device (it comes back when it is found again)
 The live channel carries the current state under status.recognition ({"state", "message", "track", "track_version"}).
 
 A live channel whose session becomes invalid (logged out, password changed) is closed within 2 s with code 4401.
@@ -113,6 +120,7 @@ from aiohttp import WSMsgType, web
 from . import i18n, layout
 from .auth import SESSION_DAYS, Auth, AuthError
 from .catalog import Catalog, CatalogError
+from .devices import DeviceError, Devices
 from .plugins import MAX_UPLOAD, PluginError, PluginManager
 from .settings import SettingsStore
 from .system import System, SystemError_
@@ -148,6 +156,7 @@ class WebServer(threading.Thread):
         self.recognition = recognition    # recognition.RecognitionService or None
         self.editor = editor if editor is not None else {}   # editor preview, read by the display app
         self.wifi = wifi              # wifi.WifiManager or None
+        self.devices = Devices(os.path.join(os.path.dirname(store.path), "devices.json") if store.path else None)
         self.ready = False            # True as soon as the server listens (for the health report)
         self.clients = 0              # open live connections (a preview is only generated then)
 
@@ -607,6 +616,37 @@ class WebServer(threading.Thread):
             "image/webp" if data[8:12] == b"WEBP" else "image/jpeg"
         return web.Response(body=data, content_type=ctype, headers={"Cache-Control": "private, max-age=86400"})
 
+    # ---------- devices ----------
+    async def get_devices(self, request):
+        return web.json_response(self.devices.info())
+
+    async def post_devices_search(self, request):
+        self.devices.search()
+        return web.json_response(self.devices.info())
+
+    async def _device(self, call):
+        try:
+            return web.json_response(await call)
+        except KeyError as e:
+            return self._error(str(e.args[0]), 404)
+        except DeviceError as e:
+            return self._error(str(e))
+
+    async def get_device_effects(self, request):
+        async def effects():
+            return {"effects": await self.devices.effects(request.match_info["did"])}
+        return await self._device(effects())
+
+    async def patch_device(self, request):
+        return await self._device(self.devices.change(request.match_info["did"], await self._json(request)))
+
+    async def delete_device(self, request):
+        try:
+            self.devices.forget(request.match_info["did"])
+        except KeyError as e:
+            return self._error(str(e.args[0]), 404)
+        return web.json_response(self.devices.info())
+
     # ---------- Discogs ----------
     async def get_discogs(self, request):
         from .discogs import COLLECTION
@@ -816,6 +856,11 @@ class WebServer(threading.Thread):
             r.add_delete("/api/library/{sid}", self.delete_library_song)
             r.add_post("/api/library/delete", self.post_library_delete)
             r.add_get("/api/library/{sid}/cover", self.get_library_cover)
+        r.add_get("/api/devices", self.get_devices)
+        r.add_post("/api/devices/search", self.post_devices_search)
+        r.add_get("/api/devices/{did}/effects", self.get_device_effects)
+        r.add_patch("/api/devices/{did}", self.patch_device)
+        r.add_delete("/api/devices/{did}", self.delete_device)
         r.add_get("/api/discogs", self.get_discogs)
         r.add_put("/api/discogs", self.put_discogs)
         r.add_delete("/api/discogs", self.delete_discogs)

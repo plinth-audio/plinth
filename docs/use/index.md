@@ -30,10 +30,11 @@ All settings are in your browser – on your phone, tablet or computer. No app, 
 
 ## Finding your way around
 
-The settings have four areas at the top:
+The settings have five areas at the top:
 
 - **Display** – what the display is showing right now, and your views.
 - **Music** – song recognition, the song library and your record collection.
+- **Devices** – lights in your network that move to the music, see [Lights with WLED](lights.md).
 - **Plugins** – install and manage add-ons.
 - **System** – language, sound, network name, restart, updates and password.
 
@@ -63,5 +64,3 @@ Under **System → Sound** you can fine-tune how the stand listens:
 - **Contrast** – higher values make the loudest notes stand out while quiet ones step back. At 0 it is off.
 - **Silence threshold** – anything quieter than this counts as silence. After a while of silence the stand shows
   its idle layout (see [Views and layouts](views.md)).
-- **Send to WLED lights** – LED strips and panels in the same network move to the music, see
-  [Lights with WLED](lights.md).

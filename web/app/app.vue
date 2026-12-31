@@ -90,6 +90,7 @@ const templates = computed(() => (state.value?.templates ?? []).filter(t => t.av
 const TABS = [
   { id: 'display', name: 'Display', parts: ['display', 'views'] },
   { id: 'music', name: 'Music', parts: ['music', 'recognition', 'library', 'log', 'discogs'] },
+  { id: 'devices', name: 'Devices', parts: ['devices', 'lights'] },
   { id: 'plugins', name: 'Plugins', parts: ['plugins', 'catalog'] },
   { id: 'system', name: 'System', parts: ['system', 'language', 'sound', 'software', 'access'] },
 ] as const
@@ -303,6 +304,10 @@ watch(() => settings.value?.globals.language as string | undefined, (l) => {
         <DiscogsSettings />
       </div>
 
+      <div v-show="tab === 'devices'">
+        <DevicesSettings :active="tab === 'devices'" />
+      </div>
+
       <div v-show="tab === 'plugins'">
         <h2>{{ tr('Plugins') }}</h2>
         <PluginsSettings />
@@ -323,7 +328,7 @@ watch(() => settings.value?.globals.language as string | undefined, (l) => {
       <h2 id="sound">{{ tr('Sound') }}</h2>
       <section class="card">
         <SettingField
-          v-for="g in state.global_schema.filter(x => x.key !== 'idle_after' && x.key !== 'language')"
+          v-for="g in state.global_schema.filter(x => !['idle_after', 'language', 'wled'].includes(x.key))"
           :key="g.key"
           :setting="g"
           :value="settings.globals[g.key]"
@@ -393,8 +398,8 @@ watch(() => settings.value?.globals.language as string | undefined, (l) => {
   margin-left: 6px; vertical-align: 2px;
 }
 @media (max-width: 420px) {
-  .tabs { gap: 2px; }
-  .tab { padding: 7px 11px; font-size: 14px; }
+  .tabs { gap: 0; }
+  .tab { padding: 7px 7px; font-size: 13.5px; } /* all five fit on a phone */
 }
 .preview { aspect-ratio: 4 / 1; background: #000; }
 .preview img { display: block; width: 100%; height: 100%; object-fit: contain; }

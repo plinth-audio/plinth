@@ -12,13 +12,28 @@ The light does not need a microphone of its own.
 
 ## Switch it on
 
-1. **In plinth:** open **System → Sound** and switch on **Send to WLED lights**.
+1. **In plinth:** open **Devices** and switch on **Send to WLED lights** at the bottom.
 2. **In WLED:** open **Config → Usermods**. Under **AudioReactive**, tick **enabled** and set **Sync → Mode** to
    **Receive**. Save, then restart the light once.
 3. **In WLED:** choose an effect that reacts to sound. They are marked with a ♪ or ♫ in the list. Good ones to start
    with are *Gravimeter*, *Freqwave* and *Ripple Peak*, and on panels *GEQ*, *Swirl* and *Waverly*.
 
 You can use as many lights as you like. Each one can show a different effect.
+
+## Control your lights from plinth
+
+Under **Devices**, plinth lists all lights with WLED in your network. They appear by themselves, you don't have to
+enter an address. For each light you can
+
+- switch it on and off,
+- choose the **effect** – effects marked with ♪ react to music – and
+- set the **brightness**.
+
+Below you see how good its Wi-Fi is, roughly how much current it draws and which version it runs. **Open** takes you to
+the light's own page with all its other settings.
+
+A light without power stays in the list as *Not reachable*. **Remove** takes it off the list; it comes back as soon as
+plinth finds it again. Is a light missing? Check that it is in the same network and choose **Search again**.
 
 ## Good to know
 
