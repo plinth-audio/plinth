@@ -21,6 +21,10 @@ plinth is a do-it-yourself project. You print the enclosure on a 3D printer, put
 
     What you need, how to print and assemble the enclosure, and how to install the software.
 
+- **[Add light cubes](cubes/index.md)**
+
+    Small lamps to build yourself that glow with the music and take their colors from the cover.
+
 - **[Extend it](extend/index.md)**
 
     Write your own widgets and recognition services, and share them as plugins.

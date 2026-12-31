@@ -32,8 +32,7 @@ enter an address. For each light you can
 - choose the **effect** – effects marked with ♪ react to music – and
 - set the **brightness**.
 
-The **plinth cube**, our own small lamp, can also take its **colors** from the stand. It is still in the works, there is
-nothing to build or buy yet:
+The [light cube](../cubes/index.md), our own small lamp to build yourself, can also take its **colors** from the stand:
 
 - **Its own** – the colors of the effect.
 - **View** – the colors you chose for the view on the display. Switch to another view and the cube follows. If
@@ -66,7 +65,8 @@ plinth finds it again. Is a light missing? Check that it is in the same network 
 
 ## Example: Waveshare ESP32-S3-Matrix
 
-A small board with 8 × 8 LEDs. Tested with WLED 16.1.0, file `ESP32-S3_4M_qspi`.
+A small board with 8 × 8 LEDs, the one inside our [light cube](../cubes/index.md). These are the settings if you want to use it
+with the original WLED. Tested with WLED 16.1.0, file `ESP32-S3_4M_qspi`.
 
 | Where in WLED | Setting |
 |---|---|

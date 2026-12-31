@@ -44,6 +44,8 @@ Related repositories:
   drawings and the shopping list.
 - [plinth-plugins](https://github.com/plinth-audio/plinth-plugins): the plugin catalog (for example song
   recognition).
+- [plinth-cubes](https://github.com/plinth-audio/plinth-cubes): software of the
+  [light cubes](https://plinth-audio.github.io/plinth/cubes/), small lamps that glow with the music.
 
 ## License
 
