@@ -3,11 +3,20 @@
 The stand is built around a USB sound card with two microphones. A small I2S microphone such as the **INMP441**,
 wired straight to the Pi's pin header, is a cheap alternative without a sound card and OTG cable.
 
-!!! warning "For tinkerers"
-    The published enclosure has no holder for it yet: the slot and the two holes in the top are made for the USB
-    sound card. Most of these boards also come with loose pins that you have to solder on.
+The enclosure (version 3) has a holder for it: `print_installation_parts.3mf` contains one for the sound card and one for
+the common **round** INMP441 board, about 14 mm across. If yours looks different, compare it with the holder first.
 
-## 1. Connect it
+## 1. Solder the pins
+
+Most of these boards come with two loose rows of pins.
+
+- Solder them to the side with the metal microphone, so that they point **away** from the side with the small hole.
+- The small hole is where the sound gets in. Keep solder, flux and cleaner away from it.
+- Cut the solder joints on the side with the hole short: the holder has only shallow pits for them.
+
+Then screw the board into its holder, see [step 4 of the assembly](assembly.md#4-microphone).
+
+## 2. Connect it
 
 **Switch the Pi off and unplug it first.** Pins as in
 [Adafruit's wiring guide](https://learn.adafruit.com/adafruit-i2s-mems-microphone-breakout/raspberry-pi-wiring-test),
@@ -22,13 +31,12 @@ with the names printed on most INMP441 boards:
 | WS | GPIO 19 (pin 35) |
 | SD | GPIO 20 (pin 38) |
 
-Next to pin 1 is pin 2 with 5 V, so look twice before you switch on. The two buttons of the stand use GPIO 3 and
-GPIO 17, so nothing gets in the way.
+![Pin header with the wires of the microphone and the buttons](assembly/wiring_i2s.png){ width="640" }
 
-Solder the pins to the side with the metal microphone. The small hole on the other side is where the sound gets in:
-keep solder, flux and cleaner away from it, and let it face the outside of the enclosure.
+Next to pin 1 is pin 2 with 5 V, so look twice before you switch on. The two buttons of the stand use other pins, so
+nothing gets in the way.
 
-## 2. Switch on
+## 3. Switch on
 
 That is all. This needs plinth **0.1.7 or newer**: if the stand finds no USB sound card, it checks the pin header for
 a microphone, sets it up and amplifies it. The first time this takes about 15 seconds.

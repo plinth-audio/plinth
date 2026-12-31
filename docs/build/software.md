@@ -9,7 +9,8 @@ You do this once. Afterwards everything – settings and updates – happens in 
 !!! warning "Which Raspberry Pi?"
     plinth is built for and tested on the **Raspberry Pi Zero 2 W**. It needs a 64-bit model:
 
-    - **Raspberry Pi 3, 4 and 5** are 64-bit too, but not tested by us, and they do not fit the current case.
+    - **Raspberry Pi 3, 4 and 5** are 64-bit too, but not tested by us. The enclosure has posts for them, see
+      [For tinkerers](index.md#for-tinkerers).
     - **Raspberry Pi 2 and the first Zero / Zero W** are not supported. Most Pi 2 boards and all first-generation
       Zeros are 32-bit only, so the 64-bit system does not start on them. On a 32-bit system the Shazam plugin
       cannot be installed, and the rest is untested.
@@ -27,7 +28,7 @@ Use the [Raspberry Pi Imager](https://www.raspberrypi.com/software/) on your com
       Wi-Fi by itself, see [Wi-Fi](../use/wifi.md))
     - Under "Services": enable SSH (with your public key, or with the password)
 
-Put the card into the Pi. Connect the sound card and the display – **only plug cables in or out while the power
+Put the card into the Pi. Connect the microphone and the display – **only plug cables in or out while the power
 is off**. Then switch on and wait 2–3 minutes.
 
 ## 2. Set it up

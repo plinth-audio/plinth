@@ -1,8 +1,13 @@
 # Assemble the stand
 
-These drawings come straight from the 3D model of the enclosure.
+These drawings come straight from the 3D model of the enclosure (version 3).
 
 **You need:** a small Phillips screwdriver, small pliers or a side cutter, and about an hour.
+
+??? note "Did you print version 2, with the two display clamps?"
+    Then follow the [guide for version 2](https://github.com/plinth-audio/plinth/blob/v0.1.8/docs/build/assembly.md).
+    Its print files stay available as
+    [release v2.0.0](https://github.com/plinth-audio/plinth-hardware/releases/tag/v2.0.0).
 
 !!! danger "Power off"
     Only plug cables in or out while the stand is **unplugged**.
@@ -11,16 +16,18 @@ These drawings come straight from the 3D model of the enclosure.
 
 ![All parts: printed parts and parts to buy](assembly/parts.png)
 
-The screws for the display clamps, the driver board and the bottom plate are self-tapping: they cut their own
-thread into the plastic. Turn them in slowly and stop as soon as they are snug – too much force strips the
-thread.
+All screws are self-tapping: they cut their own thread into the plastic. Turn them in slowly and stop as soon as
+they are snug – too much force strips the thread.
+
+You need **one** microphone: either the USB sound card or the small INMP441 board. Each has its own printed holder.
 
 ## 1 · Remove the break-off ribs
 
 ![Step 1](assembly/ribs.png)
 
-Turn the base upside down. Thin ribs inside the display pocket held the front up during printing. Break them out
-with the pliers, working from inside the chamber. Small leftovers do not matter: they end up behind the display.
+Turn the base upside down. The ribs behind the window held the front up during printing. Break them out with the
+pliers, working from inside the chamber, together with the thin rail along the edge of the window. Check that nothing
+is left in the pocket of the display.
 
 ## 2 · Buttons
 
@@ -39,65 +46,99 @@ with it.
 !!! note "Before the display"
     Fit the socket now: once the display is in, you can no longer reach its screws with the screwdriver.
 
-## 4 · Display
+## 4 · Microphone
 
-![Step 4](assembly/display.png)
+The microphone sits at the back wall, behind the small holes on the left (seen from the front). Its holder slides
+into two rails.
 
-Lay the display into its pocket from behind, with the screen facing the window. The ribbon connector goes to the
-**left** (seen from the front).
+### With the USB sound card
 
-## 5 · Display clamps
-
-![Step 5](assembly/clamps.png)
-
-Put one clamp on the lower and one on the upper edge of the display, with the lip over the edge of the display.
-Fasten each clamp with 3 screws M2.5.
-
-## 6 · Sound card
-
-![Step 6](assembly/soundcard.png)
+![Step 4 with the USB sound card](assembly/microphone.png)
 
 !!! warning "Prepare the sound card first"
     The sound card only fits as a bare board:
 
     1. **Remove the case.** Open the plastic case and take the board out. The case is not used again.
     2. **Remove the audio output socket.** Cut off the 3.5 mm socket for the audio output at the front of the board
-       with the side cutter, close to the board. The stand only listens, so the output is not needed – but with
-       the socket in place, the board does not fit into the grooves.
+       with the side cutter, close to the board. The stand only listens, so the output is not needed, and the holder
+       is made for the board without it.
 
     Do not touch the two microphones on the board.
 
-Plug the angled OTG cable into the sound card. Slide the sound card into the two grooves under the ceiling of the
-chamber, microphones facing the ceiling, until the microphones sit under the two small holes in the top.
+Plug the angled OTG cable into the sound card. Slide the board into the holder until it stops, with the components
+facing the plate with the two holes. Then push the holder into the rails, as far as it goes.
 
-## 7 · Pi and driver board
+### With an INMP441
 
-![Step 7](assembly/boards.png)
+![Step 4 with an INMP441](assembly/microphone_i2s.png)
 
-Screw the Raspberry Pi onto the four low posts on the right of the bottom plate (4 × M2), with the SD card on the
-right and the sockets facing the back. Screw the display driver board onto the posts on the left (4 × M2.5), with
-its Mini-HDMI and USB-C sockets facing the Pi.
+The pins have to be soldered on first, see [Use an I2S microphone](i2s-microphone.md). Put the board into the
+round rest of the holder, with the small sound hole facing the plate and the pins facing you. Two screws M2.5 × 6 hold
+it at the edge with their heads. Plug on the six jumper wires, then push the holder into the rails, as far as it goes.
+
+## 5 · Display
+
+![Step 5](assembly/display.png)
+
+Turn the base around, so that you look at the window from behind. Slide the display in flat along the front wall, with
+the screen facing the window and the ribbon connector on the **left**. Keep it a little to the right until it drops
+into its pocket.
+
+It is still loose now: the carrier holds it in step 7.
+
+## 6 · Boards
+
+![Step 6](assembly/boards.png)
+
+Lay the carrier on the table with its posts up and the narrow end on the left.
+
+- **Raspberry Pi**, on the right: onto the four **inner, lower** posts, with the pin header towards you and the SD
+  card on the right. The sockets point away from you.
+- **Display driver board**, on the left: with the **components facing down**, the ribbon cable socket on the left and
+  the Mini-HDMI and USB-C sockets on the right.
+
+Fasten each board with 4 screws M2.5 × 8.
+
+Connect the two boards now, while everything is easy to reach: one Mini-HDMI adapter into each board, with the short
+ribbon cable between them.
+
+## 7 · Carrier
+
+![Step 7](assembly/carrier.png)
+
+Hold the carrier just above the opening, with the boards facing you, and plug the ribbon cable of the display into the
+driver board. Then slide the carrier in along the front wall, behind the display, until it sits under the three hooks
+at the far end. Fasten it with 4 screws M2.5 × 8.
+
+Look at the front: the display should sit straight in the window and no longer move.
 
 ## 8 · Cables
 
 ![Step 8: wiring](assembly/wiring.png)
 
-- **Display:** the ribbon cable from the display to the FFC socket of the driver board (contacts facing the right
-  way, latch closed).
-- **Picture:** Mini-HDMI on the Pi to Mini-HDMI on the driver board, with the two Mini-HDMI adapters and the short
-  ribbon cable.
-- **Sound:** the OTG cable from the sound card to the **middle** micro-USB socket of the Pi (marked "USB"), not
-  the one at the end ("PWR").
+- **Display** (done in step 7): the ribbon cable from the display to the FFC socket of the driver board (contacts
+  facing the right way, latch closed).
+- **Picture** (done in step 6): Mini-HDMI on the Pi to Mini-HDMI on the driver board.
+- **Sound card:** the OTG cable to the **middle** micro-USB socket of the Pi (marked "USB"), not the one at the end
+  ("PWR").
 - **Power:** the Y cable from the USB-C socket to "PWR" on the Pi and to the USB-C socket of the driver board.
 - **Buttons:** two jumper wires per button. Right button: S to pin 5, – to pin 6. Left button: S to pin 11,
   – to pin 9. The middle pin of the modules stays free.
+
+With an INMP441 there is no OTG cable. Its six wires go to the pin header, next to those of the buttons:
+
+![Step 8: pins with an INMP441](assembly/wiring_i2s.png){ width="640" }
+
+!!! danger "Pin 1, not pin 2"
+    VDD belongs on pin 1 (3.3 V), in the corner next to the SD card. Pin 2 right beside it carries 5 V. Look twice
+    before you switch on.
 
 ## 9 · Close the base
 
 ![Step 9](assembly/close.png)
 
 Put the bottom plate onto the open base – carefully, so that no cable gets caught – and fasten it with 4 screws
-M3.
+M3 × 12. The plate also keeps the microphone holder in place.
 
 ## 10 · Feet
 
