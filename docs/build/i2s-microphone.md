@@ -8,11 +8,15 @@ the common **round** INMP441 board, about 14 mm across. If yours looks different
 
 ## 1. Solder the pins
 
-Most of these boards come with two loose rows of pins.
+Most of these boards come with two loose rows of pins. They fit from both sides, but only one way works with the
+holder:
 
-- Solder them to the side with the metal microphone, so that they point **away** from the side with the small hole.
-- The small hole is where the sound gets in. Keep solder, flux and cleaner away from it.
-- Cut the solder joints on the side with the hole short: the holder has only shallow pits for them.
+![Both sides of the board, and the pins soldered on the right and the wrong way round](assembly/solder_i2s.png)
+
+- Put the pins in from the side with the **metal microphone**, with their long ends pointing away from the board.
+- Turn the board over and solder them on the side with the **small hole**. The sound gets in through this hole, so keep
+  solder, flux and cleaner away from it.
+- Cut the solder joints short, to less than 2 mm: the holder has only shallow pits for them.
 
 Then screw the board into its holder, see [step 4 of the assembly](assembly.md#4-microphone).
 
