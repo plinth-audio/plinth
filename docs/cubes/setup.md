@@ -10,7 +10,8 @@ A new board stays dark. That is normal, it has no software for its LEDs yet.
 1. Open the **[install page](https://plinth-audio.github.io/plinth-cubes/)** on a computer, in Chrome, Edge or Firefox.
 2. Hold the button marked **BOOT** on the back of the board, plug the board into the computer, then let go.
 3. Press **Install**, pick the entry with *USB JTAG* in its name and confirm. It takes about a minute.
-4. Unplug the board and plug it in again. The LEDs light up.
+4. When it says *Installation complete*, close the window. Unplug the board and plug it in again, this time without the
+   button. The LEDs light up.
 
 ??? note "The cube is already assembled?"
     You reach the button from below with a paper clip:
@@ -19,11 +20,15 @@ A new board stays dark. That is normal, it has no software for its LEDs yet.
 
 ## 2. Connect it to your Wi-Fi
 
-If the install page offers to set up Wi-Fi, you can do it there. Otherwise with a phone:
+With a phone:
 
 1. Join the Wi-Fi **plinth-cube-…** with the password `wled1234`. The four characters at the end are different for every cube.
 2. A page opens by itself. If it does not, open `http://4.3.2.1` in the browser.
 3. Choose **WiFi settings**, press **Scan**, pick your home Wi-Fi and enter its password. Then **Save & Connect**.
+
+??? note "No phone at hand?"
+    It also works on the computer, through the cable. On the install page, press **Install** once more and pick the same entry.
+    Nothing is installed again: choose **Connect to Wi-Fi** in the window that opens.
 
 The cube only knows Wi-Fi with **2.4 GHz**. Most routers have it switched on next to 5 GHz, under the same name.
 
