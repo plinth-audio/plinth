@@ -17,15 +17,16 @@ together. (Only the small INMP441 microphone, an alternative to the sound card, 
 | Raspberry Pi Zero 2 W (or WH) | The "2" matters: the first Zero is not supported, see [Which Raspberry Pi?](software.md). The WH version has the pin header already soldered on. Without it, use a solder-free press-fit header. |
 | microSD card, 16 GB or more | A fast card (A1/A2) makes starting quicker. |
 | 8.8″ bar display 1920 × 480 with HDMI driver board | Tested: Elecrow DIS88240P (HannStar HSD088IPW1 panel, driver board HDMI-HSD088-V12 with a Mini-HDMI socket, USB-C power). |
-| 2 × Mini-HDMI adapter and short ribbon cable | From the Pi to the driver board – **both have a Mini-HDMI socket** (e.g. Waveshare Mini-HDMI adapters with 20 cm FFC). |
+| 2 × Mini-HDMI adapter, horizontal | One plugs into the Pi, one into the driver board. Both boards have a socket, so **both adapters need a plug** (male). Tested: [Waveshare 15027](https://www.waveshare.com/hdmi-adapter-vertical.htm?sku=15027). |
+| Ribbon cable for the two adapters, 20 cm | 20 pins, 0.5 mm pitch. Tested: [Waveshare 14721](https://www.waveshare.com/ffc-20pin-0.5pitch-0.2m-opposite-side-contact.htm). |
 | **Microphone, one of these two:** | |
-| – USB sound card with two microphones | No soldering. Tested: Waveshare "USB TO AUDIO". Its case and the audio output socket are removed during assembly (step 4). Also needs an angled USB OTG cable (micro-USB to USB-A). |
+| – USB sound card with two microphones | No soldering. Tested: [Waveshare "USB TO AUDIO"](https://www.waveshare.com/usb-to-audio.htm) (18833). Its case and the audio output socket are removed during assembly (step 4). Also needs a short USB OTG cable: micro-USB plug to USB-A socket, about 15 cm, straight plugs. Tested: [Akyga AK-AD-09](https://www.akyga.com/products/103-adapter-with-cable-ak-ad-09-usb-af-microusb-b.html). |
 | – INMP441 I2S microphone | Smaller and cheaper, but the pins usually have to be soldered on. For the common round board, about 14 mm. See [Use an I2S microphone](i2s-microphone.md). |
-| 2 × KY-004 button module | The two buttons on the sides. |
+| 2 × KY-004 button module | The two buttons on the sides. The common version with 3 pins, board about 18.5 × 15 mm. |
 | Jumper wires (female–female) | 4 from the buttons to the Pi's pin header, 6 more for an INMP441. About 30 cm long: the microphone and the Pi sit at opposite ends. |
-| USB-C panel-mount socket | The only cable at the back. |
-| Y power cable | Powers the Pi and the display driver board from the one socket (plus a micro-USB to USB-C adapter if needed). |
-| USB-C power supply, 5 V / 3 A | Tested: the official Raspberry Pi supply (5.1 V / 3 A). A weaker supply makes the stand flicker or crash, and some USB-C supplies do not switch on at all with a simple socket and Y cable. |
+| USB-C extension cable with a panel-mount socket | The power socket at the back. Shops sell it as a short **extension cable**: at one end a socket in an **oval flange with two screw holes**, at the other end a normal USB-C plug. The pocket fits a flange of about 25.4 × 10.5 mm, round sockets do not fit. Tested: HuaLiSiJi, 0.3 m, 90° plug, screws included. |
+| Y power cable | Powers the Pi and the display driver board from the one socket: **USB-C socket** to **USB-C plug** (driver board) and **micro-USB plug** (Pi). Tested: CY, 30 cm. With two micro-USB plugs you also need a micro-USB to USB-C adapter for the driver board. |
+| USB-C power supply, 5 V / 3 A | Tested: the official Raspberry Pi supply (5.1 V / 3 A). A weaker supply makes the stand flicker or crash, and some USB-C supplies do not switch on at all with a simple Y cable. |
 
 ### Enclosure
 

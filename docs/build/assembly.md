@@ -40,8 +40,8 @@ KY-004 button module into the rails behind each dot, from the open bottom, with 
 
 ![Step 3](assembly/usb.png)
 
-Push the USB-C socket into its pocket in the back wall from inside and fasten it with the two screws that come
-with it.
+Push the socket of the USB-C extension cable into its pocket in the back wall from inside and fasten it with the two
+screws that come with it.
 
 !!! note "Before the display"
     Fit the socket now: once the display is in, you can no longer reach its screws with the screwdriver.
@@ -65,7 +65,7 @@ into two rails.
 
     Do not touch the two microphones on the board.
 
-Plug the angled OTG cable into the sound card. Slide the board into the holder until it stops, with the components
+Plug the OTG cable into the sound card. Slide the board into the holder until it stops, with the components
 facing the plate with the two holes. Then push the holder into the rails, as far as it goes.
 
 ### With an INMP441
@@ -121,7 +121,8 @@ Look at the front: the display should sit straight in the window and no longer m
 - **Picture** (done in step 6): Mini-HDMI on the Pi to Mini-HDMI on the driver board.
 - **Sound card:** the OTG cable to the **middle** micro-USB socket of the Pi (marked "USB"), not the one at the end
   ("PWR").
-- **Power:** the Y cable from the USB-C socket to "PWR" on the Pi and to the USB-C socket of the driver board.
+- **Power:** the plug of the extension cable (from the socket at the back) into the Y cable. Then the micro-USB plug of
+  the Y cable into "PWR" on the Pi and its USB-C plug into the driver board.
 - **Buttons:** two jumper wires per button. Right button: S to pin 5, – to pin 6. Left button: S to pin 11,
   – to pin 9. The middle pin of the modules stays free.
 
