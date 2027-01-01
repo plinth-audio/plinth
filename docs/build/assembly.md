@@ -94,7 +94,7 @@ Lay the carrier on the table with its posts up and the narrow end on the left.
 
 - **Raspberry Pi**, on the right: onto the four **inner, lower** posts, with the pin header towards you and the SD
   card on the right. The sockets point away from you.
-- **Display driver board**, on the left: with the **components facing down**, the ribbon cable socket on the left and
+- **Display driver board**, on the left: with the **components facing up**, the ribbon cable socket on the left and
   the Mini-HDMI and USB-C sockets on the right.
 
 Fasten each board with 4 screws M2.5 × 8.
@@ -106,18 +106,22 @@ ribbon cable between them.
 
 ![Step 7](assembly/carrier.png)
 
-Hold the carrier just above the opening, with the boards facing you, and plug the ribbon cable of the display into the
-driver board. Then slide the carrier in along the front wall, behind the display, until it sits under the three hooks
-at the far end. Fasten it with 4 screws M2.5 × 8.
+Let the free end of the display's ribbon cable hang out of the base on the left, so that it does not get trapped.
+Slide the carrier in along the front wall, behind the display, with the boards facing you, until it sits under the
+three hooks at the far end. The ribbon cable comes out through the notch on the left of the carrier. Fasten the
+carrier with 4 screws M2.5 × 8.
 
 Look at the front: the display should sit straight in the window and no longer move.
+
+Now plug the display's ribbon cable into the driver board: open the black latch of the socket, push the cable in
+straight with its **blue strip facing you**, and close the latch.
 
 ## 8 · Cables
 
 ![Step 8: wiring](assembly/wiring.png)
 
-- **Display** (done in step 7): the ribbon cable from the display to the FFC socket of the driver board (contacts
-  facing the right way, latch closed).
+- **Display** (done in step 7): the ribbon cable from the display to the FFC socket of the driver board (blue strip
+  facing you, latch closed).
 - **Picture** (done in step 6): Mini-HDMI on the Pi to Mini-HDMI on the driver board.
 - **Sound card:** the OTG cable to the **middle** micro-USB socket of the Pi (marked "USB"), not the one at the end
   ("PWR").
